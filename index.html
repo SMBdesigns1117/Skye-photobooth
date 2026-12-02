@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Skye Receipt Photobooth</title>
+  <title>LIOTOG C19 Receipt Photobooth</title>
   <style>
     :root {
       --bg: #111318;
@@ -104,7 +104,7 @@
       display: flex; flex-direction: column; align-items: center;
     }
     .preview-tabs {
-      display: flex; gap: 6px; margin-bottom: 10px; width: 340px;
+      display: flex; gap: 6px; margin-bottom: 10px; width: 340px; max-width: 100%;
     }
     .tab-btn {
       flex: 1; padding: 7px 10px; font-size: 0.8rem; border-radius: 8px;
@@ -112,7 +112,7 @@
     }
     .tab-btn.active { background: #f3f4f6; color: #111318; }
     canvas#stripCanvas {
-      width: 340px;
+      width: 340px; max-width: 100%;
       height: auto; background: #fff; border-radius: 4px;
       box-shadow: 0 6px 18px rgba(0,0,0,0.5);
     }
@@ -125,7 +125,7 @@
 <body>
 
 <header>
-  <h1>Skye Receipt Photobooth</h1>
+  <h1>🧾 LIOTOG C19 Receipt Photobooth</h1>
   <div class="status-pill">
     <span class="dot" id="btDot"></span>
     <span id="btStatus">Printer Disconnected</span>
@@ -202,7 +202,7 @@
       </label>
       <label class="full checkbox-row">
         <input type="checkbox" id="autoSaveColor" checked />
-        Auto-download Colored PNG copy right after taking photos
+        Open Save Popup / Download Colored PNG right after taking photos
       </label>
     </div>
   </section>
@@ -253,7 +253,6 @@
   const greetingInput = document.getElementById('greetingInput');
   const handleInput = document.getElementById('handleInput');
 
-  // Native thermal dimensions (384px = 57mm @ 200 DPI)
   const W = 384;
   const HEADER_H = 215;
   const PHOTO_X = 28;
@@ -266,13 +265,11 @@
 
   stripCanvas.height = TOTAL_H;
 
-  // Offscreen canvases: one for 1-bit thermal printing, one for HD full-color PNG saving
   const thermalCanvas = document.createElement('canvas');
   thermalCanvas.width = W;
   thermalCanvas.height = TOTAL_H;
   const tCtx = thermalCanvas.getContext('2d', { willReadFrequently: true });
 
-  // 2x HD resolution (768 x 2440) for crisp colored digital downloads
   const SCALE = 2;
   const colorCanvas = document.createElement('canvas');
   colorCanvas.width = W * SCALE;
@@ -281,7 +278,7 @@
 
   let capturedFrames = [];
   let hasStrip = false;
-  let previewMode = 'thermal'; // 'thermal' | 'color'
+  let previewMode = 'thermal';
 
   function log(msg) { logEl.textContent = msg; }
 
@@ -398,7 +395,6 @@
   }
 
   function drawPlaceholders() {
-    // 1. Thermal placeholder
     tCtx.fillStyle = '#ffffff';
     tCtx.fillRect(0, 0, W, TOTAL_H);
     drawReceiptHeader(tCtx);
@@ -417,7 +413,6 @@
     }
     drawReceiptFooter(tCtx, '#ffffff');
 
-    // 2. Colored placeholder
     const bg = paperTint.value;
     cCtx.save();
     cCtx.scale(SCALE, SCALE);
@@ -479,7 +474,7 @@
     const mode = ditherMode.value;
     const bg = paperTint.value;
 
-    // --- A. Render 1-Bit Dithered Thermal Canvas ---
+    // A. Thermal 1-bit B&W
     tCtx.fillStyle = '#ffffff';
     tCtx.fillRect(0, 0, W, TOTAL_H);
     drawReceiptHeader(tCtx);
@@ -573,7 +568,7 @@
     });
     drawReceiptFooter(tCtx, '#ffffff');
 
-    // --- B. Render Full-Color HD Digital Canvas ---
+    // B. Full-Color HD Digital Canvas
     cCtx.save();
     cCtx.scale(SCALE, SCALE);
     cCtx.fillStyle = bg;
@@ -604,44 +599,63 @@
     if (bleDevice && bleDevice.gatt.connected) btnPrint.disabled = false;
   }
 
+  // Mobile + Desktop Save with Visible Press-and-Hold Overlay & Direct Share
   function downloadColoredPNG() {
-   async function downloadColoredPNG() {
     if (!hasStrip) return;
+    const dataUrl = colorCanvas.toDataURL('image/png');
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
     const fileName = `receipt-photobooth-${stamp}.png`;
 
-    colorCanvas.toBlob(async (blob) => {
-      if (!blob) {
-        log('Could not generate image.');
-        return;
-      }
+    // 1. Direct browser download (Desktop & Android Chrome)
+    const link = document.createElement('a');
+    link.download = fileName;
+    link.href = dataUrl;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
 
-      // 1. Mobile Native Share Sheet (iPhone & Android: "Save Image" or send to Fun Print)
-      const file = new File([blob], fileName, { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: 'Receipt Photobooth'
-          });
-          log('Shared / Saved colored receipt!');
-          return;
-        } catch (err) {
-          if (err.name === 'AbortError') return; // User closed share menu
+    // 2. Full-screen save overlay for iPhone Safari, Android & in-app browsers
+    let modal = document.getElementById('mobileSaveModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'mobileSaveModal';
+      modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px;';
+      modal.innerHTML = `
+        <div style="color:#fff;font-weight:700;font-size:0.95rem;text-align:center;max-width:340px;">
+          Press &amp; hold the receipt image below, then tap "Save Image" / "Download Image"
+        </div>
+        <img id="mobileSaveImg" style="max-height:70vh;max-width:90vw;border-radius:6px;background:#fff;" />
+        <div style="display:flex;gap:10px;">
+          <button id="mobileShareBtn" style="padding:10px 18px;border:none;border-radius:8px;background:#3b82f6;color:#fff;font-weight:700;cursor:pointer;">Share / Save</button>
+          <button id="mobileCloseBtn" style="padding:10px 18px;border:none;border-radius:8px;background:#374151;color:#fff;font-weight:700;cursor:pointer;">Close</button>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      document.getElementById('mobileCloseBtn').onclick = () => { modal.style.display = 'none'; };
+    }
+
+    const imgEl = document.getElementById('mobileSaveImg');
+    imgEl.src = dataUrl;
+    modal.style.display = 'flex';
+
+    document.getElementById('mobileShareBtn').onclick = async () => {
+      try {
+        const res = await fetch(dataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], fileName, { type: 'image/png' });
+        if (navigator.share) {
+          await navigator.share({ files: [file], title: 'Receipt Photobooth' });
+        } else {
+          alert('Press and hold the image above to save it to your phone.');
+        }
+      } catch (e) {
+        if (e.name !== 'AbortError') {
+          alert('Press and hold the image above to save it to your phone.');
         }
       }
+    };
 
-      // 2. Desktop / Fallback Blob Download
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.download = fileName;
-      link.href = url;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-      log('Saved full-color receipt PNG!');
-    }, 'image/png');
+    log('Tap Share/Save or press & hold the image to save.');
   }
 
   btnSaveColor.addEventListener('click', downloadColoredPNG);
@@ -676,7 +690,6 @@
     flashEl.classList.add('active');
     setTimeout(() => flashEl.classList.remove('active'), 180);
 
-    // Capture at full HD (656 x 528) so the colored PNG looks razor sharp
     const hdW = PHOTO_W * SCALE;
     const hdH = PHOTO_H * SCALE;
     const c = document.createElement('canvas');
@@ -728,7 +741,7 @@
     if (autoSaveColor.checked) {
       downloadColoredPNG();
     } else {
-      log('Receipt ready! Save colored PNG or print B&W.');
+      log('Receipt ready! Tap Save Colored Receipt or Print B&W.');
     }
 
     if (bleDevice && bleDevice.gatt.connected) {
@@ -813,7 +826,6 @@
     }
   });
 
-  // Always read from thermalCanvas (1-bit B&W) regardless of which preview tab is open
   function get1BitRows() {
     const imgData = tCtx.getImageData(0, 0, W, TOTAL_H).data;
     const rows = [];
