@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skye Receipt Photobooth</title>
+  <style>
+    :root {
+      --bg: #111318;
+      --panel: #1b1f27;
+      --accent: #ff4d6d;
+      --accent-hover: #ff2a51;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --ok: #10b981;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      display: flex; flex-direction: column; align-items: center;
+      min-height: 100vh; padding: 20px;
+    }
+    header {
+      width: 100%; max-width: 1080px; display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center; gap: 12px;
+      margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid #2b303c;
+    }
+    h1 { margin: 0; font-size: 1.3rem; letter-spacing: 0.5px; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--panel); padding: 8px 14px; border-radius: 999px;
+      font-size: 0.85rem; color: var(--muted);
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; }
+    .dot.connected { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+
+    main {
+      width: 100%; max-width: 1080px;
+      display: grid; grid-template-columns: 1fr 410px; gap: 24px;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel); border-radius: 16px; padding: 18px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+    }
+    .camera-wrap {
+      position: relative; width: 100%; aspect-ratio: 4 / 3;
+      background: #000; border-radius: 12px; overflow: hidden;
+    }
+    video {
+      width: 100%; height: 100%; object-fit: cover;
+      transform: scaleX(-1);
+    }
+    .countdown-overlay {
+      position: absolute; inset: 0; display: flex; align-items: center;
+      justify-content: center; font-size: 6rem; font-weight: 800;
+      color: #fff; text-shadow: 0 4px 20px rgba(0,0,0,0.8);
+      pointer-events: none; opacity: 0; transition: opacity 0.15s;
+    }
+    .countdown-overlay.active { opacity: 1; }
+    .flash {
+      position: absolute; inset: 0; background: #fff; opacity: 0;
+      pointer-events: none; transition: opacity 0.25s ease-out;
+    }
+    .flash.active { opacity: 0.95; transition: none; }
+
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px;
+      align-items: center;
+    }
+    button {
+      border: none; border-radius: 10px; padding: 12px 18px;
+      font-size: 0.95rem; font-weight: 600; cursor: pointer;
+      transition: transform 0.08s, background 0.15s;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; flex: 1; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-secondary { background: #2c323f; color: #fff; }
+    .btn-secondary:hover:not(:disabled) { background: #384050; }
+    .btn-print { background: var(--ok); color: #06281e; width: 100%; margin-top: 12px; }
+    .btn-save { background: var(--blue); color: #fff; width: 100%; margin-top: 8px; }
+    .btn-save:hover:not(:disabled) { background: #2563eb; }
+
+    .settings {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      margin-top: 14px; font-size: 0.82rem; color: var(--muted);
+    }
+    .settings label { display: flex; flex-direction: column; gap: 4px; }
+    .settings label.full { grid-column: 1 / -1; }
+    .checkbox-row {
+      flex-direction: row !important; align-items: center; gap: 8px !important;
+      color: var(--text); cursor: pointer; padding-top: 4px;
+    }
+    input[type="text"], input[type="range"], select {
+      background: #111318; border: 1px solid #2f3542; color: #fff;
+      padding: 7px 10px; border-radius: 8px; font-size: 0.85rem;
+    }
+
+    .strip-preview-wrap {
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .preview-tabs {
+      display: flex; gap: 6px; margin-bottom: 10px; width: 340px;
+    }
+    .tab-btn {
+      flex: 1; padding: 7px 10px; font-size: 0.8rem; border-radius: 8px;
+      background: #2c323f; color: var(--muted);
+    }
+    .tab-btn.active { background: #f3f4f6; color: #111318; }
+    canvas#stripCanvas {
+      width: 340px;
+      height: auto; background: #fff; border-radius: 4px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+    }
+    #log {
+      margin-top: 12px; font-size: 0.8rem; color: var(--muted);
+      text-align: center; min-height: 1.2em;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Skye Receipt Photobooth</h1>
+  <div class="status-pill">
+    <span class="dot" id="btDot"></span>
+    <span id="btStatus">Printer Disconnected</span>
+  </div>
+</header>
+
+<main>
+  <!-- Left: Camera & Receipt Customization -->
+  <section class="card">
+    <div class="camera-wrap">
+      <video id="video" autoplay playsinline muted></video>
+      <div class="countdown-overlay" id="countdown">3</div>
+      <div class="flash" id="flash"></div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-secondary" id="btnConnect">1. Connect C19 Printer</button>
+      <button class="btn-primary" id="btnStart">2. Take 3-Photo Receipt</button>
+    </div>
+
+    <div class="settings">
+      <label>
+        Dithering Style (Thermal Print)
+        <select id="ditherMode">
+          <option value="atkinson" selected>Atkinson Portrait (Clearest Faces)</option>
+          <option value="floyd">Floyd-Steinberg (Fine Grain)</option>
+          <option value="ordered">Halftone Grid (Newspaper Style)</option>
+        </select>
+      </label>
+      <label>
+        Colored Save Paper Tint
+        <select id="paperTint">
+          <option value="#f7f2e7" selected>Vintage Cream Receipt</option>
+          <option value="#ffffff">Crisp Pure White</option>
+          <option value="#fceef2">Soft Blush Pink</option>
+          <option value="#eef4fc">Pastel Sky Blue</option>
+        </select>
+      </label>
+      <label>
+        Face Brightness: <span id="brightVal">+15</span>
+        <input type="range" id="brightnessInput" min="-40" max="60" step="5" value="15" />
+      </label>
+      <label>
+        Contrast: <span id="contrastVal">0.95</span>
+        <input type="range" id="contrastInput" min="0.7" max="1.4" step="0.05" value="0.95" />
+      </label>
+      <label>
+        Receipt Title
+        <input type="text" id="titleInput" value="RECEIPT" maxlength="16" />
+      </label>
+      <label>
+        Subtitle
+        <input type="text" id="subtitleInput" value="great memories captured here" maxlength="34" />
+      </label>
+      <label class="full">
+        Line 1
+        <input type="text" id="line1Input" value="1 LITTLE MOMENT, BIG MEMORY" maxlength="32" />
+      </label>
+      <label class="full">
+        Line 2
+        <input type="text" id="line2Input" value="2 HEARTS BEATING AS 1" maxlength="32" />
+      </label>
+      <label class="full">
+        Line 3
+        <input type="text" id="line3Input" value="4 EVER WOULDN'T BE LONG ENOUGH" maxlength="32" />
+      </label>
+      <label>
+        Footer Greeting
+        <input type="text" id="greetingInput" value="Have A Nice Day:)" maxlength="22" />
+      </label>
+      <label>
+        Bottom Handle / Tag
+        <input type="text" id="handleInput" value="@reallygreatsite" maxlength="26" />
+      </label>
+      <label class="full checkbox-row">
+        <input type="checkbox" id="autoSaveColor" checked />
+        Auto-download Colored PNG copy right after taking photos
+      </label>
+    </div>
+  </section>
+
+  <!-- Right: Receipt Strip Preview & Actions -->
+  <aside class="card strip-preview-wrap">
+    <div class="preview-tabs">
+      <button class="tab-btn active" id="tabThermal">Thermal B&amp;W View</button>
+      <button class="tab-btn" id="tabColor">Colored Digital View</button>
+    </div>
+    <canvas id="stripCanvas" width="384" height="1220"></canvas>
+    <button class="btn-print" id="btnPrint" disabled>🖨️ Print B&amp;W on LIOTOG C19</button>
+    <button class="btn-save" id="btnSaveColor" disabled>💾 Save Colored Receipt (PNG)</button>
+    <div id="log">Ready. Allow camera access &amp; connect printer.</div>
+  </aside>
+</main>
+
+<script>
+(() => {
+  const video = document.getElementById('video');
+  const stripCanvas = document.getElementById('stripCanvas');
+  const ctx = stripCanvas.getContext('2d', { willReadFrequently: true });
+  const countdownEl = document.getElementById('countdown');
+  const flashEl = document.getElementById('flash');
+  const btnConnect = document.getElementById('btnConnect');
+  const btnStart = document.getElementById('btnStart');
+  const btnPrint = document.getElementById('btnPrint');
+  const btnSaveColor = document.getElementById('btnSaveColor');
+  const tabThermal = document.getElementById('tabThermal');
+  const tabColor = document.getElementById('tabColor');
+  const btDot = document.getElementById('btDot');
+  const btStatus = document.getElementById('btStatus');
+  const logEl = document.getElementById('log');
+
+  const ditherMode = document.getElementById('ditherMode');
+  const paperTint = document.getElementById('paperTint');
+  const brightnessInput = document.getElementById('brightnessInput');
+  const contrastInput = document.getElementById('contrastInput');
+  const brightVal = document.getElementById('brightVal');
+  const contrastVal = document.getElementById('contrastVal');
+  const autoSaveColor = document.getElementById('autoSaveColor');
+
+  const titleInput = document.getElementById('titleInput');
+  const subtitleInput = document.getElementById('subtitleInput');
+  const line1Input = document.getElementById('line1Input');
+  const line2Input = document.getElementById('line2Input');
+  const line3Input = document.getElementById('line3Input');
+  const greetingInput = document.getElementById('greetingInput');
+  const handleInput = document.getElementById('handleInput');
+
+  // Native thermal dimensions (384px = 57mm @ 200 DPI)
+  const W = 384;
+  const HEADER_H = 215;
+  const PHOTO_X = 28;
+  const PHOTO_W = 328;
+  const PHOTO_H = 264;
+  const PHOTO_GAP = 18;
+  const CORNER_RADIUS = 16;
+  const FOOTER_H = 165;
+  const TOTAL_H = HEADER_H + (3 * PHOTO_H) + (2 * PHOTO_GAP) + FOOTER_H;
+
+  stripCanvas.height = TOTAL_H;
+
+  // Offscreen canvases: one for 1-bit thermal printing, one for HD full-color PNG saving
+  const thermalCanvas = document.createElement('canvas');
+  thermalCanvas.width = W;
+  thermalCanvas.height = TOTAL_H;
+  const tCtx = thermalCanvas.getContext('2d', { willReadFrequently: true });
+
+  // 2x HD resolution (768 x 2440) for crisp colored digital downloads
+  const SCALE = 2;
+  const colorCanvas = document.createElement('canvas');
+  colorCanvas.width = W * SCALE;
+  colorCanvas.height = TOTAL_H * SCALE;
+  const cCtx = colorCanvas.getContext('2d');
+
+  let capturedFrames = [];
+  let hasStrip = false;
+  let previewMode = 'thermal'; // 'thermal' | 'color'
+
+  function log(msg) { logEl.textContent = msg; }
+
+  async function initCamera() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 960 }, facingMode: 'user' },
+        audio: false
+      });
+      video.srcObject = stream;
+    } catch (err) {
+      log('Camera error: ' + err.message);
+    }
+  }
+
+  function roundRectPath(context, x, y, width, height, radius) {
+    context.beginPath();
+    context.moveTo(x + radius, y);
+    context.lineTo(x + width - radius, y);
+    context.quadraticCurveTo(x + width, y, x + width, y + radius);
+    context.lineTo(x + width, y + height - radius);
+    context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+    context.lineTo(x + radius, y + height);
+    context.quadraticCurveTo(x, y + height, x, y + height - radius);
+    context.lineTo(x, y + radius);
+    context.quadraticCurveTo(x, y, x + radius, y);
+    context.closePath();
+  }
+
+  function drawDottedLine(targetCtx, y) {
+    targetCtx.fillStyle = '#000000';
+    for (let x = 16; x <= W - 18; x += 6) {
+      targetCtx.fillRect(x, y, 3, 2);
+    }
+  }
+
+  function drawReceiptHeader(targetCtx) {
+    targetCtx.fillStyle = '#000000';
+    targetCtx.textAlign = 'center';
+
+    targetCtx.font = '900 44px "Arial Black", Impact, sans-serif';
+    targetCtx.fillText(titleInput.value.toUpperCase(), W / 2, 54);
+
+    targetCtx.font = 'bold 13px "Courier New", monospace';
+    targetCtx.fillText(subtitleInput.value, W / 2, 74);
+
+    drawDottedLine(targetCtx, 92);
+    targetCtx.font = 'bold 13px "Courier New", monospace';
+    targetCtx.fillText('No.  Item Unit    price    Qty.  Price', W / 2, 110);
+    drawDottedLine(targetCtx, 118);
+
+    targetCtx.textAlign = 'left';
+    targetCtx.font = '14px "Courier New", monospace';
+    targetCtx.fillText(line1Input.value, 22, 144);
+    targetCtx.fillText(line2Input.value, 22, 166);
+    targetCtx.fillText(line3Input.value, 22, 188);
+  }
+
+  function drawReceiptFooter(targetCtx, bgColor) {
+    const topY = HEADER_H + (3 * PHOTO_H) + (2 * PHOTO_GAP) + 34;
+    targetCtx.fillStyle = '#000000';
+    targetCtx.textAlign = 'center';
+
+    targetCtx.font = 'bold 15px "Courier New", monospace';
+    targetCtx.fillText(`******** ${greetingInput.value} ********`, W / 2, topY);
+
+    const barY = topY + 22;
+    const barH = 48;
+    const pattern = [
+      3,1,2,2,1,3,1,1,2,3,2,1,1,2,3,1,2,1,3,2,1,1,2,2,3,1,1,2,1,3,2,1,2,1,1,3,2,1,2,2,1,3,1,2,1,2,3,1,1,2,2,1,3,1,2,2
+    ];
+    let totalUnits = pattern.reduce((a, b) => a + b, 0);
+    let curX = Math.floor((W - (totalUnits * 2.4)) / 2);
+
+    pattern.forEach((units, idx) => {
+      const barW = Math.round(units * 2.4);
+      if (idx % 2 === 0) {
+        targetCtx.fillRect(curX, barY, barW, barH);
+      }
+      curX += barW;
+    });
+
+    const codeBoxW = 104;
+    const codeBoxH = 14;
+    targetCtx.fillStyle = bgColor;
+    targetCtx.fillRect((W - codeBoxW) / 2, barY + barH - 11, codeBoxW, codeBoxH);
+    targetCtx.fillStyle = '#000000';
+    targetCtx.font = '10px "Courier New", monospace';
+    targetCtx.fillText('0 36000 29145 2', W / 2, barY + barH - 1);
+
+    const handleText = handleInput.value.trim();
+    if (handleText) {
+      targetCtx.font = 'bold 14px "Courier New", monospace';
+      const textW = targetCtx.measureText(handleText).width;
+      const pillW = Math.min(W - 40, textW + 20);
+      const pillH = 22;
+      const pillY = barY + barH + 12;
+
+      targetCtx.fillStyle = '#000000';
+      targetCtx.fillRect((W - pillW) / 2, pillY, pillW, pillH);
+
+      targetCtx.fillStyle = bgColor;
+      targetCtx.fillText(handleText, W / 2, pillY + 16);
+    }
+  }
+
+  function updateVisibleCanvas() {
+    ctx.clearRect(0, 0, W, TOTAL_H);
+    if (previewMode === 'color') {
+      ctx.drawImage(colorCanvas, 0, 0, W, TOTAL_H);
+    } else {
+      ctx.drawImage(thermalCanvas, 0, 0, W, TOTAL_H);
+    }
+  }
+
+  function drawPlaceholders() {
+    // 1. Thermal placeholder
+    tCtx.fillStyle = '#ffffff';
+    tCtx.fillRect(0, 0, W, TOTAL_H);
+    drawReceiptHeader(tCtx);
+    for (let i = 0; i < 3; i++) {
+      const y = HEADER_H + i * (PHOTO_H + PHOTO_GAP);
+      tCtx.save();
+      roundRectPath(tCtx, PHOTO_X, y, PHOTO_W, PHOTO_H, CORNER_RADIUS);
+      tCtx.strokeStyle = '#000000';
+      tCtx.lineWidth = 3;
+      tCtx.stroke();
+      tCtx.font = 'bold 18px "Courier New", monospace';
+      tCtx.textAlign = 'center';
+      tCtx.fillStyle = '#000000';
+      tCtx.fillText(`[ PHOTO ${i + 1} ]`, W / 2, y + PHOTO_H / 2);
+      tCtx.restore();
+    }
+    drawReceiptFooter(tCtx, '#ffffff');
+
+    // 2. Colored placeholder
+    const bg = paperTint.value;
+    cCtx.save();
+    cCtx.scale(SCALE, SCALE);
+    cCtx.fillStyle = bg;
+    cCtx.fillRect(0, 0, W, TOTAL_H);
+    drawReceiptHeader(cCtx);
+    for (let i = 0; i < 3; i++) {
+      const y = HEADER_H + i * (PHOTO_H + PHOTO_GAP);
+      cCtx.save();
+      roundRectPath(cCtx, PHOTO_X, y, PHOTO_W, PHOTO_H, CORNER_RADIUS);
+      cCtx.strokeStyle = '#000000';
+      cCtx.lineWidth = 3;
+      cCtx.stroke();
+      cCtx.font = 'bold 18px "Courier New", monospace';
+      cCtx.textAlign = 'center';
+      cCtx.fillStyle = '#000000';
+      cCtx.fillText(`[ COLOR PHOTO ${i + 1} ]`, W / 2, y + PHOTO_H / 2);
+      cCtx.restore();
+    }
+    drawReceiptFooter(cCtx, bg);
+    cCtx.restore();
+
+    updateVisibleCanvas();
+  }
+
+  function prepareGrayscale(imgData, brightness, contrast) {
+    const data = imgData.data;
+    const raw = new Float32Array(PHOTO_W * PHOTO_H);
+
+    for (let i = 0; i < raw.length; i++) {
+      const r = data[i * 4];
+      const g = data[i * 4 + 1];
+      const b = data[i * 4 + 2];
+      let lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      lum = Math.pow(Math.max(0, Math.min(1, lum)), 0.85) * 255;
+      lum = (lum - 128) * contrast + 128 + brightness;
+      raw[i] = Math.max(0, Math.min(255, lum));
+    }
+
+    const out = new Float32Array(raw);
+    for (let y = 1; y < PHOTO_H - 1; y++) {
+      for (let x = 1; x < PHOTO_W - 1; x++) {
+        const i = y * PHOTO_W + x;
+        const blur = (
+          raw[i - PHOTO_W - 1] + raw[i - PHOTO_W] + raw[i - PHOTO_W + 1] +
+          raw[i - 1] + raw[i] + raw[i + 1] +
+          raw[i + PHOTO_W - 1] + raw[i + PHOTO_W] + raw[i + PHOTO_W + 1]
+        ) / 9;
+        const sharpened = raw[i] + 0.45 * (raw[i] - blur);
+        out[i] = Math.max(0, Math.min(255, sharpened));
+      }
+    }
+    return out;
+  }
+
+  function renderBothReceipts() {
+    const brightness = parseFloat(brightnessInput.value);
+    const contrast = parseFloat(contrastInput.value);
+    const mode = ditherMode.value;
+    const bg = paperTint.value;
+
+    // --- A. Render 1-Bit Dithered Thermal Canvas ---
+    tCtx.fillStyle = '#ffffff';
+    tCtx.fillRect(0, 0, W, TOTAL_H);
+    drawReceiptHeader(tCtx);
+
+    const bayer4 = [
+      [ 15, 135,  45, 165],
+      [195,  75, 225, 105],
+      [ 60, 180,  30, 150],
+      [240, 120, 210,  90]
+    ];
+
+    capturedFrames.forEach((frameCanvas, idx) => {
+      const destY = HEADER_H + idx * (PHOTO_H + PHOTO_GAP);
+
+      const tempC = document.createElement('canvas');
+      tempC.width = PHOTO_W;
+      tempC.height = PHOTO_H;
+      const tmpCtx = tempC.getContext('2d');
+      tmpCtx.drawImage(frameCanvas, 0, 0, PHOTO_W, PHOTO_H);
+
+      const imgData = tmpCtx.getImageData(0, 0, PHOTO_W, PHOTO_H);
+      const data = imgData.data;
+      const gray = prepareGrayscale(imgData, brightness, contrast);
+
+      if (mode === 'atkinson') {
+        for (let y = 0; y < PHOTO_H; y++) {
+          for (let x = 0; x < PHOTO_W; x++) {
+            const i = y * PHOTO_W + x;
+            const oldPixel = gray[i];
+            const newPixel = oldPixel < 128 ? 0 : 255;
+            const err = (oldPixel - newPixel) / 8;
+            gray[i] = newPixel;
+
+            if (x + 1 < PHOTO_W) gray[i + 1] += err;
+            if (x + 2 < PHOTO_W) gray[i + 2] += err;
+            if (y + 1 < PHOTO_H) {
+              if (x > 0) gray[i + PHOTO_W - 1] += err;
+              gray[i + PHOTO_W] += err;
+              if (x + 1 < PHOTO_W) gray[i + PHOTO_W + 1] += err;
+            }
+            if (y + 2 < PHOTO_H) gray[i + 2 * PHOTO_W] += err;
+          }
+        }
+      } else if (mode === 'floyd') {
+        for (let y = 0; y < PHOTO_H; y++) {
+          for (let x = 0; x < PHOTO_W; x++) {
+            const i = y * PHOTO_W + x;
+            const oldPixel = gray[i];
+            const newPixel = oldPixel < 128 ? 0 : 255;
+            const err = oldPixel - newPixel;
+            gray[i] = newPixel;
+
+            if (x + 1 < PHOTO_W) gray[i + 1] += err * 7 / 16;
+            if (y + 1 < PHOTO_H) {
+              if (x > 0) gray[i + PHOTO_W - 1] += err * 3 / 16;
+              gray[i + PHOTO_W] += err * 5 / 16;
+              if (x + 1 < PHOTO_W) gray[i + PHOTO_W + 1] += err * 1 / 16;
+            }
+          }
+        }
+      } else {
+        for (let y = 0; y < PHOTO_H; y++) {
+          for (let x = 0; x < PHOTO_W; x++) {
+            const i = y * PHOTO_W + x;
+            gray[i] = gray[i] < bayer4[y % 4][x % 4] ? 0 : 255;
+          }
+        }
+      }
+
+      for (let i = 0; i < gray.length; i++) {
+        const v = gray[i];
+        data[i * 4] = v;
+        data[i * 4 + 1] = v;
+        data[i * 4 + 2] = v;
+        data[i * 4 + 3] = 255;
+      }
+      tmpCtx.putImageData(imgData, 0, 0);
+
+      tCtx.save();
+      roundRectPath(tCtx, PHOTO_X, destY, PHOTO_W, PHOTO_H, CORNER_RADIUS);
+      tCtx.clip();
+      tCtx.drawImage(tempC, PHOTO_X, destY);
+      tCtx.restore();
+
+      tCtx.save();
+      roundRectPath(tCtx, PHOTO_X, destY, PHOTO_W, PHOTO_H, CORNER_RADIUS);
+      tCtx.strokeStyle = '#000000';
+      tCtx.lineWidth = 3;
+      tCtx.stroke();
+      tCtx.restore();
+    });
+    drawReceiptFooter(tCtx, '#ffffff');
+
+    // --- B. Render Full-Color HD Digital Canvas ---
+    cCtx.save();
+    cCtx.scale(SCALE, SCALE);
+    cCtx.fillStyle = bg;
+    cCtx.fillRect(0, 0, W, TOTAL_H);
+    drawReceiptHeader(cCtx);
+
+    capturedFrames.forEach((frameCanvas, idx) => {
+      const destY = HEADER_H + idx * (PHOTO_H + PHOTO_GAP);
+      cCtx.save();
+      roundRectPath(cCtx, PHOTO_X, destY, PHOTO_W, PHOTO_H, CORNER_RADIUS);
+      cCtx.clip();
+      cCtx.drawImage(frameCanvas, PHOTO_X, destY, PHOTO_W, PHOTO_H);
+      cCtx.restore();
+
+      cCtx.save();
+      roundRectPath(cCtx, PHOTO_X, destY, PHOTO_W, PHOTO_H, CORNER_RADIUS);
+      cCtx.strokeStyle = '#000000';
+      cCtx.lineWidth = 2.5;
+      cCtx.stroke();
+      cCtx.restore();
+    });
+    drawReceiptFooter(cCtx, bg);
+    cCtx.restore();
+
+    updateVisibleCanvas();
+    hasStrip = true;
+    btnSaveColor.disabled = false;
+    if (bleDevice && bleDevice.gatt.connected) btnPrint.disabled = false;
+  }
+
+  function downloadColoredPNG() {
+    if (!hasStrip) return;
+    const link = document.createElement('a');
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    link.download = `receipt-photobooth-${stamp}.png`;
+    link.href = colorCanvas.toDataURL('image/png');
+    link.click();
+    log('Saved full-color receipt PNG!');
+  }
+
+  btnSaveColor.addEventListener('click', downloadColoredPNG);
+
+  tabThermal.addEventListener('click', () => {
+    previewMode = 'thermal';
+    tabThermal.classList.add('active');
+    tabColor.classList.remove('active');
+    updateVisibleCanvas();
+  });
+
+  tabColor.addEventListener('click', () => {
+    previewMode = 'color';
+    tabColor.classList.add('active');
+    tabThermal.classList.remove('active');
+    updateVisibleCanvas();
+  });
+
+  [titleInput, subtitleInput, line1Input, line2Input, line3Input, greetingInput, handleInput, brightnessInput, contrastInput, ditherMode, paperTint]
+    .forEach(el => {
+      el.addEventListener('input', () => {
+        brightVal.textContent = (brightnessInput.value >= 0 ? '+' : '') + brightnessInput.value;
+        contrastVal.textContent = contrastInput.value;
+        if (hasStrip) renderBothReceipts();
+        else drawPlaceholders();
+      });
+    });
+
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+  function snapFrame() {
+    flashEl.classList.add('active');
+    setTimeout(() => flashEl.classList.remove('active'), 180);
+
+    // Capture at full HD (656 x 528) so the colored PNG looks razor sharp
+    const hdW = PHOTO_W * SCALE;
+    const hdH = PHOTO_H * SCALE;
+    const c = document.createElement('canvas');
+    c.width = hdW;
+    c.height = hdH;
+    const snapCtx = c.getContext('2d');
+
+    snapCtx.translate(hdW, 0);
+    snapCtx.scale(-1, 1);
+    const vw = video.videoWidth || 640;
+    const vh = video.videoHeight || 480;
+    const targetRatio = PHOTO_W / PHOTO_H;
+    const srcRatio = vw / vh;
+    let sx = 0, sy = 0, sw = vw, sh = vh;
+    if (srcRatio > targetRatio) {
+      sw = vh * targetRatio;
+      sx = (vw - sw) / 2;
+    } else {
+      sh = vw / targetRatio;
+      sy = (vh - sh) / 2;
+    }
+    snapCtx.drawImage(video, sx, sy, sw, sh, 0, 0, hdW, hdH);
+    return c;
+  }
+
+  btnStart.addEventListener('click', async () => {
+    btnStart.disabled = true;
+    btnPrint.disabled = true;
+    btnSaveColor.disabled = true;
+    capturedFrames = [];
+
+    for (let shot = 1; shot <= 3; shot++) {
+      log(`Pose for photo ${shot} of 3...`);
+      countdownEl.classList.add('active');
+      for (let sec = 3; sec >= 1; sec--) {
+        countdownEl.textContent = sec;
+        await sleep(900);
+      }
+      countdownEl.textContent = '📸';
+      capturedFrames.push(snapFrame());
+      await sleep(350);
+      countdownEl.classList.remove('active');
+      await sleep(400);
+    }
+
+    renderBothReceipts();
+    btnStart.disabled = false;
+
+    if (autoSaveColor.checked) {
+      downloadColoredPNG();
+    } else {
+      log('Receipt ready! Save colored PNG or print B&W.');
+    }
+
+    if (bleDevice && bleDevice.gatt.connected) {
+      await printToThermalPrinter();
+    }
+  });
+
+  // === Web Bluetooth LIOTOG C19 / Fun Print Driver ===
+  let bleDevice = null;
+  let charCtrl = null;
+  let charData = null;
+
+  function crc8(bytes) {
+    let crc = 0;
+    for (const b of bytes) {
+      crc ^= b;
+      for (let i = 0; i < 8; i++) {
+        crc = (crc & 0x80) ? ((crc << 1) ^ 0x07) & 0xff : (crc << 1) & 0xff;
+      }
+    }
+    return crc;
+  }
+
+  function makePacket(prefixA, prefixB, cmd, payload) {
+    const len = payload.length;
+    const pkt = new Uint8Array(6 + len + 2);
+    pkt[0] = prefixA;
+    pkt[1] = prefixB;
+    pkt[2] = cmd;
+    pkt[3] = 0x00;
+    pkt[4] = len & 0xff;
+    pkt[5] = (len >> 8) & 0xff;
+    pkt.set(payload, 6);
+    pkt[6 + len] = crc8(payload);
+    pkt[7 + len] = 0xff;
+    return pkt;
+  }
+
+  btnConnect.addEventListener('click', async () => {
+    if (!navigator.bluetooth) {
+      alert('Web Bluetooth is not supported in this browser. Use Google Chrome or Microsoft Edge.');
+      return;
+    }
+    try {
+      log('Scanning for LIOTOG C19 printer...');
+      bleDevice = await navigator.bluetooth.requestDevice({
+        acceptAllDevices: true,
+        optionalServices: [
+          '0000ae30-0000-1000-8000-00805f9b34fb',
+          '0000af30-0000-1000-8000-00805f9b34fb'
+        ]
+      });
+
+      bleDevice.addEventListener('gattserverdisconnected', () => {
+        btDot.classList.remove('connected');
+        btStatus.textContent = 'Printer Disconnected';
+        btnPrint.disabled = true;
+        log('Printer disconnected.');
+      });
+
+      const server = await bleDevice.gatt.connect();
+      let service;
+      try {
+        service = await server.getPrimaryService('0000ae30-0000-1000-8000-00805f9b34fb');
+      } catch {
+        service = await server.getPrimaryService('0000af30-0000-1000-8000-00805f9b34fb');
+      }
+
+      charCtrl = await service.getCharacteristic('0000ae01-0000-1000-8000-00805f9b34fb');
+      try {
+        charData = await service.getCharacteristic('0000ae03-0000-1000-8000-00805f9b34fb');
+      } catch {
+        charData = null;
+      }
+
+      btDot.classList.add('connected');
+      btStatus.textContent = `Connected: ${bleDevice.name || 'LIOTOG C19'}`;
+      if (hasStrip) btnPrint.disabled = false;
+      log('Connected to LIOTOG C19!');
+    } catch (err) {
+      log('Connection failed: ' + err.message);
+    }
+  });
+
+  // Always read from thermalCanvas (1-bit B&W) regardless of which preview tab is open
+  function get1BitRows() {
+    const imgData = tCtx.getImageData(0, 0, W, TOTAL_H).data;
+    const rows = [];
+
+    for (let y = 0; y < TOTAL_H; y++) {
+      const rowBytes = new Uint8Array(W / 8);
+      for (let byteIdx = 0; byteIdx < 48; byteIdx++) {
+        let byteVal = 0;
+        for (let bit = 0; bit < 8; bit++) {
+          const x = byteIdx * 8 + bit;
+          const idx = (y * W + x) * 4;
+          const isBlack = imgData[idx] < 128;
+          if (isBlack) {
+            byteVal |= (1 << bit);
+          }
+        }
+        rowBytes[byteIdx] = byteVal;
+      }
+      rows.push(rowBytes);
+    }
+    return rows;
+  }
+
+  async function writeChunked(characteristic, data) {
+    const MTU = 180;
+    for (let offset = 0; offset < data.length; offset += MTU) {
+      const slice = data.slice(offset, offset + MTU);
+      if (characteristic.properties.writeWithoutResponse) {
+        await characteristic.writeValueWithoutResponse(slice);
+      } else {
+        await characteristic.writeValue(slice);
+      }
+      await sleep(12);
+    }
+  }
+
+  async function printToThermalPrinter() {
+    if (!charCtrl) return;
+    btnPrint.disabled = true;
+    log('Printing B&W receipt on LIOTOG C19...');
+
+    try {
+      const rows = get1BitRows();
+      const lineCount = rows.length;
+
+      if (charData) {
+        await writeChunked(charCtrl, makePacket(0x22, 0x21, 0xa2, new Uint8Array([0x5d])));
+        await writeChunked(charCtrl, makePacket(0x22, 0x21, 0xa9, new Uint8Array([
+          lineCount & 0xff, (lineCount >> 8) & 0xff, 0x30, 0x00
+        ])));
+        await sleep(60);
+
+        const rawRaster = new Uint8Array(lineCount * 48);
+        rows.forEach((r, i) => rawRaster.set(r, i * 48));
+        await writeChunked(charData, rawRaster);
+        await sleep(100);
+
+        await writeChunked(charCtrl, makePacket(0x22, 0x21, 0xad, new Uint8Array([0x00])));
+      } else {
+        await writeChunked(charCtrl, makePacket(0x51, 0x78, 0xaf, new Uint8Array([0x40, 0x38])));
+        await writeChunked(charCtrl, makePacket(0x51, 0x78, 0xbe, new Uint8Array([0x00])));
+
+        for (let i = 0; i < rows.length; i++) {
+          await writeChunked(charCtrl, makePacket(0x51, 0x78, 0xa2, rows[i]));
+          if (i % 50 === 0) log(`Printing... ${Math.round((i / rows.length) * 100)}%`);
+        }
+        await writeChunked(charCtrl, makePacket(0x51, 0x78, 0xa1, new Uint8Array([0x40, 0x00])));
+      }
+
+      log('Done! Tear off your printed receipt.');
+    } catch (err) {
+      log('Print error: ' + err.message);
+    } finally {
+      btnPrint.disabled = false;
+    }
+  }
+
+  btnPrint.addEventListener('click', printToThermalPrinter);
+
+  drawPlaceholders();
+  initCamera();
+})();
+</script>
+</body>
+</html>
