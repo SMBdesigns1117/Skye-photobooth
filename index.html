@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Puring's 70th Birthday Receipt Photobooth</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
       --bg: #111318;
@@ -17,98 +18,219 @@
       --muted: #9ca3af;
       --ok: #10b981;
       --blue: #3b82f6;
+      --danger: #ef4444;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+    }
     body {
-      margin: 0; background: var(--bg); color: var(--text);
-      display: flex; flex-direction: column; align-items: center;
-      min-height: 100vh; padding: 16px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100dvh;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
     }
+
     header {
-      width: 100%; max-width: 1400px; display: flex; flex-wrap: wrap;
-      justify-content: space-between; align-items: center; gap: 12px;
-      margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #2b303c;
+      width: 100%;
+      max-width: 1400px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #2b303c;
     }
-    h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.5px; }
+    h1 {
+      margin: 0;
+      font-size: clamp(1rem, 4vw, 1.25rem);
+      letter-spacing: 0.3px;
+    }
     .header-actions {
-      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .history-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #262c38;
+      border: 1px solid #3a4254;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      min-height: 34px;
+      cursor: pointer;
     }
     .status-pill {
-      display: inline-flex; align-items: center; gap: 8px;
-      background: var(--panel); padding: 8px 14px; border-radius: 999px;
-      font-size: 0.85rem; color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--panel);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      color: var(--muted);
     }
-    .dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; flex-shrink: 0; }
     .dot.connected { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
 
-    /* Wide Camera Layout */
     main {
-      width: 100%; max-width: 1400px;
-      display: grid; grid-template-columns: 1fr 370px; gap: 22px;
+      width: 100%;
+      max-width: 1400px;
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      gap: 20px;
       align-items: start;
     }
-    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 960px) {
+      main {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+    }
 
     .card {
-      background: var(--panel); border-radius: 16px; padding: 16px;
+      width: 100%;
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 16px;
       box-shadow: 0 10px 25px rgba(0,0,0,0.35);
     }
+    @media (max-width: 600px) {
+      .card {
+        padding: 12px;
+        border-radius: 14px;
+      }
+    }
+
     .camera-wrap {
-      position: relative; width: 100%; aspect-ratio: 16 / 10;
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
       max-height: 74vh;
-      background: #000; border-radius: 12px; overflow: hidden;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
     }
     @media (max-width: 960px) {
-      .camera-wrap { aspect-ratio: 4 / 3; max-height: none; }
+      .camera-wrap {
+        aspect-ratio: 4 / 3;
+        max-height: 58dvh;
+      }
     }
     video {
-      width: 100%; height: 100%; object-fit: cover;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
       transform: scaleX(-1);
     }
     .countdown-overlay {
-      position: absolute; inset: 0; display: flex; align-items: center;
-      justify-content: center; font-size: 6.5rem; font-weight: 800;
-      color: #fff; text-shadow: 0 4px 20px rgba(0,0,0,0.8);
-      pointer-events: none; opacity: 0; transition: opacity 0.15s;
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(4.5rem, 18vw, 6.5rem);
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 4px 20px rgba(0,0,0,0.8);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s;
     }
     .countdown-overlay.active { opacity: 1; }
     .flash {
-      position: absolute; inset: 0; background: #fff; opacity: 0;
-      pointer-events: none; transition: opacity 0.25s ease-out;
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease-out;
     }
     .flash.active { opacity: 0.95; transition: none; }
 
     .controls {
-      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px;
-      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      align-items: stretch;
     }
     button {
-      border: none; border-radius: 10px; padding: 12px 18px;
-      font-size: 0.95rem; font-weight: 600; cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      min-height: 48px;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
       transition: transform 0.08s, background 0.15s;
     }
     button:active { transform: scale(0.97); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: var(--accent); color: #111318; flex: 1; font-size: 1.05rem; font-weight: 800; padding: 14px 20px; }
+    .btn-primary {
+      background: var(--accent);
+      color: #111318;
+      flex: 2 1 200px;
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
     .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
-    .btn-secondary { background: #2c323f; color: #fff; }
+    .btn-secondary {
+      background: #2c323f;
+      color: #fff;
+      flex: 1 1 140px;
+    }
     .btn-secondary:hover:not(:disabled) { background: #384050; }
     .btn-print { background: var(--ok); color: #06281e; width: 100%; margin-top: 12px; }
-    .btn-save { background: var(--blue); color: #fff; width: 100%; margin-top: 8px; }
+    .btn-save { background: var(--blue); color: #fff; width: 100%; margin-top: 10px; }
     .btn-save:hover:not(:disabled) { background: #2563eb; }
 
-    /* Collapsible Settings Drawer */
-    details.settings-drawer {
+    @media (max-width: 480px) {
+      .controls { flex-direction: column; }
+      .btn-primary {
+        order: -1;
+        width: 100%;
+        min-height: 54px;
+        font-size: 1.1rem;
+      }
+      .btn-secondary {
+        width: 100%;
+        min-height: 44px;
+        font-size: 0.9rem;
+      }
+    }
+
+    /* Collapsible Drawers (Settings & History) */
+    details.drawer {
       margin-top: 12px;
       background: #14171f;
       border: 1px solid #2b303c;
       border-radius: 12px;
       overflow: hidden;
     }
-    details.settings-drawer summary {
+    details.drawer summary {
       list-style: none;
-      padding: 11px 14px;
-      font-size: 0.9rem;
+      min-height: 46px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
       font-weight: 600;
       color: var(--text);
       cursor: pointer;
@@ -116,73 +238,190 @@
       justify-content: space-between;
       align-items: center;
       user-select: none;
+      gap: 8px;
     }
-    details.settings-drawer summary::-webkit-details-marker { display: none; }
-    details.settings-drawer summary::after {
+    details.drawer summary::-webkit-details-marker { display: none; }
+    details.drawer summary::after {
       content: '▼ Show';
       font-size: 0.78rem;
       color: var(--muted);
       font-weight: 500;
+      white-space: nowrap;
     }
-    details.settings-drawer[open] summary::after {
-      content: '▲ Hide';
-    }
-    details.settings-drawer[open] summary {
-      border-bottom: 1px solid #2b303c;
-    }
+    details.drawer[open] summary::after { content: '▲ Hide'; }
+    details.drawer[open] summary { border-bottom: 1px solid #2b303c; }
 
     .settings {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
-      padding: 14px; font-size: 0.82rem; color: var(--muted);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 14px;
+      font-size: 0.84rem;
+      color: var(--muted);
     }
-    @media (max-width: 540px) { .settings { grid-template-columns: 1fr; } }
-    .settings label { display: flex; flex-direction: column; gap: 4px; }
+    @media (max-width: 600px) { .settings { grid-template-columns: 1fr; } }
+    .settings label { display: flex; flex-direction: column; gap: 6px; }
     .settings label.full { grid-column: 1 / -1; }
     .checkbox-row {
-      flex-direction: row !important; align-items: center; gap: 8px !important;
-      color: var(--text); cursor: pointer; padding-top: 4px;
+      flex-direction: row !important;
+      align-items: center;
+      gap: 10px !important;
+      color: var(--text);
+      cursor: pointer;
+      padding-top: 4px;
+      min-height: 36px;
     }
-    input[type="text"], input[type="range"], select {
-      background: #1b1f27; border: 1px solid #2f3542; color: #fff;
-      padding: 7px 10px; border-radius: 8px; font-size: 0.85rem;
+    .checkbox-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+    input[type="text"], select {
+      background: #1b1f27;
+      border: 1px solid #2f3542;
+      color: #fff;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 16px;
+      width: 100%;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 32px;
+      accent-color: var(--accent);
     }
 
+    /* History Gallery Grid & Bulk Actions */
+    .history-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .bulk-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .bulk-bar button {
+      flex: 1 1 135px;
+      min-height: 42px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+    }
+    .btn-zip { background: var(--accent); color: #111318; }
+    .btn-share-all { background: var(--blue); color: #fff; }
+    .btn-clear-all { background: #2c2226; color: #fca5a5; flex: 0 1 auto !important; }
+
+    .history-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+      gap: 10px;
+      max-height: 430px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .history-empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 20px 8px;
+    }
+    .hist-item {
+      background: #1b1f27;
+      border: 1px solid #2e3442;
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .hist-item img {
+      width: 100%;
+      aspect-ratio: 384 / 1290;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #1d3124;
+      cursor: pointer;
+    }
+    .hist-meta {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hist-actions {
+      display: flex;
+      gap: 4px;
+    }
+    .hist-actions button {
+      flex: 1;
+      min-height: 32px;
+      padding: 4px 6px;
+      font-size: 0.74rem;
+      border-radius: 6px;
+    }
+    .hist-btn-save { background: #2c3547; color: #fff; }
+    .hist-btn-del { background: #332226; color: #fca5a5; flex: 0 0 32px !important; }
+
+    /* Strip Preview Section */
     .strip-preview-wrap {
-      display: flex; flex-direction: column; align-items: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
     }
     .preview-tabs {
-      display: flex; gap: 6px; margin-bottom: 10px; width: 320px; max-width: 100%;
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      width: 100%;
+      max-width: 340px;
     }
     .tab-btn {
-      flex: 1; padding: 7px 10px; font-size: 0.8rem; border-radius: 8px;
-      background: #2c323f; color: var(--muted);
+      flex: 1;
+      min-height: 42px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      border-radius: 10px;
+      background: #2c323f;
+      color: var(--muted);
     }
     .tab-btn.active { background: #f3f4f6; color: #111318; }
     canvas#stripCanvas {
-      width: 320px; max-width: 100%;
-      height: auto; background: #1d3124; border-radius: 4px;
+      width: min(320px, 82vw);
+      height: auto;
+      background: #1d3124;
+      border-radius: 6px;
       box-shadow: 0 6px 18px rgba(0,0,0,0.5);
     }
     #log {
-      margin-top: 12px; font-size: 0.8rem; color: var(--muted);
-      text-align: center; min-height: 1.2em;
+      margin-top: 12px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      text-align: center;
+      min-height: 1.4em;
+      line-height: 1.35;
     }
   </style>
 </head>
 <body>
 
 <header>
-  <h1>🧾 Puring's 70th Birthday Photobooth</h1>
+  <h1>🧾 Puring's 70th Photobooth</h1>
   <div class="header-actions">
+    <button class="history-pill" id="btnJumpHistory" type="button">🗂️ History (<span id="historyCountTop">0</span>)</button>
     <div class="status-pill">
       <span class="dot" id="btDot"></span>
-      <span id="btStatus">Printer Disconnected</span>
+      <span id="btStatus">Printer Off</span>
     </div>
   </div>
 </header>
 
 <main>
-  <!-- Left: Wide Camera & Collapsible Settings -->
+  <!-- Left / Top: Responsive Camera, History & Collapsible Settings -->
   <section class="card">
     <div class="camera-wrap">
       <video id="video" autoplay playsinline muted></video>
@@ -192,11 +431,27 @@
 
     <div class="controls">
       <button class="btn-secondary" id="btnConnect">1. Connect C19 Printer</button>
-      <button class="btn-primary" id="btnStart">2. Take 3-Photo Receipt</button>
+      <button class="btn-primary" id="btnStart">📸 Take 3-Photo Receipt</button>
     </div>
 
-    <details class="settings-drawer" id="settingsDrawer">
-      <summary>⚙️ Settings (Event Text, Theme, Brightness &amp; Auto-Save)</summary>
+    <!-- Saved Photo History & Bulk Export Drawer -->
+    <details class="drawer" id="historyDrawer">
+      <summary>🗂️ Photo History &amp; Bulk Save (<span id="historyCountDrawer">0</span> saved)</summary>
+      <div class="history-body">
+        <div class="bulk-bar">
+          <button class="btn-share-all" id="btnBulkShare" type="button" disabled>📱 Save / Share All</button>
+          <button class="btn-zip" id="btnBulkZip" type="button" disabled>📦 Download All (.ZIP)</button>
+          <button class="btn-clear-all" id="btnClearHistory" type="button" disabled>🗑️</button>
+        </div>
+        <div class="history-grid" id="historyGrid">
+          <div class="history-empty">No photos taken yet. Every strip automatically saves here!</div>
+        </div>
+      </div>
+    </details>
+
+    <!-- Settings Drawer -->
+    <details class="drawer" id="settingsDrawer">
+      <summary>⚙️ Settings (Event Text, Theme &amp; Auto-Save)</summary>
       <div class="settings">
         <label>
           Digital Strip Theme
@@ -267,23 +522,23 @@
           <input type="text" id="dateInput" value="12.05.2026" maxlength="16" />
         </label>
         <label class="full checkbox-row">
-          <input type="checkbox" id="autoSaveColor" checked />
-          Open Save Tab / Download Digital PNG right after taking photos
+          <input type="checkbox" id="autoSaveColor" />
+          Auto-popup Save/Share after each shot (Off = fast party mode, stored in History)
         </label>
       </div>
     </details>
   </section>
 
-  <!-- Right: Receipt Strip Preview & Actions -->
-  <aside class="card strip-preview-wrap">
+  <!-- Right / Bottom: Receipt Strip Preview & Actions -->
+  <aside class="card strip-preview-wrap" id="previewSection">
     <div class="preview-tabs">
       <button class="tab-btn active" id="tabDigital">Event Strip View</button>
       <button class="tab-btn" id="tabThermal">Thermal Print B&amp;W</button>
     </div>
     <canvas id="stripCanvas" width="384" height="1290"></canvas>
+    <button class="btn-save" id="btnSaveColor" disabled>💾 Save / Share Event Strip (PNG)</button>
     <button class="btn-print" id="btnPrint" disabled>🖨️ Print on LIOTOG C19</button>
-    <button class="btn-save" id="btnSaveColor" disabled>💾 Save Event Strip (PNG)</button>
-    <div id="log">Ready. Allow camera access &amp; connect printer.</div>
+    <div id="log">Ready. Allow camera access to begin.</div>
   </aside>
 </main>
 
@@ -303,6 +558,16 @@
   const btDot = document.getElementById('btDot');
   const btStatus = document.getElementById('btStatus');
   const logEl = document.getElementById('log');
+  const previewSection = document.getElementById('previewSection');
+
+  const historyDrawer = document.getElementById('historyDrawer');
+  const btnJumpHistory = document.getElementById('btnJumpHistory');
+  const historyCountTop = document.getElementById('historyCountTop');
+  const historyCountDrawer = document.getElementById('historyCountDrawer');
+  const historyGrid = document.getElementById('historyGrid');
+  const btnBulkShare = document.getElementById('btnBulkShare');
+  const btnBulkZip = document.getElementById('btnBulkZip');
+  const btnClearHistory = document.getElementById('btnClearHistory');
 
   const ditherMode = document.getElementById('ditherMode');
   const digitalFilter = document.getElementById('digitalFilter');
@@ -351,6 +616,210 @@
   let previewMode = 'digital';
 
   function log(msg) { logEl.textContent = msg; }
+
+  // === IndexedDB Persistent Strip Storage ===
+  const DB_NAME = 'SkyePhotoboothDB';
+  const STORE_NAME = 'strips';
+
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveStripToHistory(blob, fileName) {
+    try {
+      const db = await openDB();
+      const buffer = await blob.arrayBuffer();
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).add({
+        fileName,
+        buffer,
+        type: 'image/png',
+        createdAt: Date.now()
+      });
+      await new Promise((res, rej) => {
+        tx.oncomplete = res;
+        tx.onerror = () => rej(tx.error);
+      });
+      await renderHistoryGallery();
+    } catch (err) {
+      console.error('History save error:', err);
+    }
+  }
+
+  async function getAllHistoryStrips() {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).getAll();
+      req.onsuccess = () => resolve(req.result.reverse());
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function deleteHistoryStrip(id) {
+    const db = await openDB();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).delete(id);
+    await new Promise(res => { tx.oncomplete = res; });
+    await renderHistoryGallery();
+  }
+
+  async function clearAllHistoryStrips() {
+    if (!confirm('Delete all saved photobooth strips from browser history?')) return;
+    const db = await openDB();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).clear();
+    await new Promise(res => { tx.oncomplete = res; });
+    await renderHistoryGallery();
+    log('History cleared.');
+  }
+
+  function triggerSingleBlobSave(blob, fileName) {
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const file = new File([blob], fileName, { type: 'image/png' });
+
+    if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: "Puring's 70th Birthday Receipt" }).catch(() => {});
+      return;
+    }
+
+    const blobUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.download = fileName;
+    link.href = blobUrl;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    if (isMobile) {
+      const win = window.open(blobUrl, '_blank');
+      if (!win) window.location.href = blobUrl;
+    }
+  }
+
+  let activeObjectUrls = [];
+  async function renderHistoryGallery() {
+    activeObjectUrls.forEach(u => URL.revokeObjectURL(u));
+    activeObjectUrls = [];
+
+    const items = await getAllHistoryStrips();
+    historyCountTop.textContent = items.length;
+    historyCountDrawer.textContent = items.length;
+
+    const disabled = items.length === 0;
+    btnBulkShare.disabled = disabled;
+    btnBulkZip.disabled = disabled;
+    btnClearHistory.disabled = disabled;
+
+    if (items.length === 0) {
+      historyGrid.innerHTML = '<div class="history-empty">No photos taken yet. Every strip automatically saves here!</div>';
+      return;
+    }
+
+    historyGrid.innerHTML = '';
+    items.forEach((item, idx) => {
+      const blob = new Blob([item.buffer], { type: item.type || 'image/png' });
+      const url = URL.createObjectURL(blob);
+      activeObjectUrls.push(url);
+
+      const timeStr = new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const card = document.createElement('div');
+      card.className = 'hist-item';
+      card.innerHTML = `
+        <img src="${url}" alt="Strip ${items.length - idx}" loading="lazy" />
+        <div class="hist-meta">#${items.length - idx} • ${timeStr}</div>
+        <div class="hist-actions">
+          <button class="hist-btn-save" type="button">Save</button>
+          <button class="hist-btn-del" type="button" title="Delete">✕</button>
+        </div>
+      `;
+      card.querySelector('img').onclick = () => triggerSingleBlobSave(blob, item.fileName);
+      card.querySelector('.hist-btn-save').onclick = () => triggerSingleBlobSave(blob, item.fileName);
+      card.querySelector('.hist-btn-del').onclick = () => deleteHistoryStrip(item.id);
+      historyGrid.appendChild(card);
+    });
+  }
+
+  btnJumpHistory.addEventListener('click', () => {
+    historyDrawer.setAttribute('open', '');
+    historyDrawer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  btnClearHistory.addEventListener('click', clearAllHistoryStrips);
+
+  // Bulk Share / Save All to Phone Gallery
+  btnBulkShare.addEventListener('click', async () => {
+    const items = await getAllHistoryStrips();
+    if (!items.length) return;
+
+    const files = items.map((item, idx) => {
+      const blob = new Blob([item.buffer], { type: 'image/png' });
+      return new File([blob], item.fileName || `strip-${idx + 1}.png`, { type: 'image/png' });
+    });
+
+    if (navigator.canShare && navigator.canShare({ files })) {
+      try {
+        await navigator.share({
+          files,
+          title: `Puring's 70th Photobooth (${files.length} Strips)`
+        });
+        log(`Shared ${files.length} strips!`);
+        return;
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+      }
+    }
+    // Fallback if browser limits multi-file share: download ZIP
+    btnBulkZip.click();
+  });
+
+  // Bulk ZIP Download
+  btnBulkZip.addEventListener('click', async () => {
+    const items = await getAllHistoryStrips();
+    if (!items.length) return;
+    if (typeof JSZip === 'undefined') {
+      alert('ZIP library still loading—check internet connection or use Save / Share All.');
+      return;
+    }
+
+    btnBulkZip.disabled = true;
+    log(`Zipping ${items.length} strips...`);
+    try {
+      const zip = new JSZip();
+      const folder = zip.folder('purings-70th-photobooth');
+      items.slice().reverse().forEach((item, idx) => {
+        const num = String(idx + 1).padStart(3, '0');
+        folder.file(`${num}-${item.fileName}`, item.buffer);
+      });
+
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      const stamp = new Date().toISOString().slice(0, 10);
+      const zipName = `purings-70th-all-strips-${stamp}.zip`;
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = zipName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      log(`Downloaded ${zipName} (${items.length} strips)!`);
+    } catch (err) {
+      log('ZIP error: ' + err.message);
+    } finally {
+      btnBulkZip.disabled = false;
+    }
+  });
 
   async function initCamera() {
     try {
@@ -821,7 +1290,7 @@
     });
     drawThermalEventFooter(tCtx);
 
-    // B. Digital Event Strip (Full Natural Color Photos by default + Emerald & Gold Frame)
+    // B. Digital Event Strip
     cCtx.save();
     cCtx.scale(SCALE, SCALE);
     cCtx.fillStyle = bg;
@@ -867,20 +1336,8 @@
         log('Could not generate image.');
         return;
       }
-      const blobUrl = URL.createObjectURL(blob);
-
-      const link = document.createElement('a');
-      link.download = fileName;
-      link.href = blobUrl;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      const win = window.open(blobUrl, '_blank');
-      if (!win) {
-        window.location.href = blobUrl;
-      }
-      log('Opened receipt image—press & hold or tap Share to save.');
+      triggerSingleBlobSave(blob, fileName);
+      log('Opened Save / Share for current receipt!');
     }, 'image/png');
   }
 
@@ -968,10 +1425,22 @@
     renderBothReceipts();
     btnStart.disabled = false;
 
-    if (autoSaveColor.checked) {
-      downloadColoredPNG();
-    } else {
-      log('Receipt ready! Tap Save Event Strip or Print.');
+    // Automatically store this session's full-res PNG in IndexedDB History
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const fileName = `purings-70th-receipt-${stamp}.png`;
+    colorCanvas.toBlob(async (blob) => {
+      if (blob) {
+        await saveStripToHistory(blob, fileName);
+        if (autoSaveColor.checked) {
+          triggerSingleBlobSave(blob, fileName);
+        } else {
+          log('Saved to History! Ready for next guest.');
+        }
+      }
+    }, 'image/png');
+
+    if (window.innerWidth <= 960) {
+      previewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     if (bleDevice && bleDevice.gatt.connected) {
@@ -1012,7 +1481,7 @@
 
   btnConnect.addEventListener('click', async () => {
     if (!navigator.bluetooth) {
-      alert('Web Bluetooth is not supported in this browser. Use Google Chrome or Microsoft Edge.');
+      alert('Web Bluetooth is only supported in Google Chrome on Android/Desktop. On iPhone, save the strip PNG and print via the Fun Print app.');
       return;
     }
     try {
@@ -1027,7 +1496,7 @@
 
       bleDevice.addEventListener('gattserverdisconnected', () => {
         btDot.classList.remove('connected');
-        btStatus.textContent = 'Printer Disconnected';
+        btStatus.textContent = 'Printer Off';
         btnPrint.disabled = true;
         log('Printer disconnected.');
       });
@@ -1048,7 +1517,7 @@
       }
 
       btDot.classList.add('connected');
-      btStatus.textContent = `Connected: ${bleDevice.name || 'LIOTOG C19'}`;
+      btStatus.textContent = `${bleDevice.name || 'C19 Connected'}`;
       if (hasStrip) btnPrint.disabled = false;
       log('Connected to LIOTOG C19!');
     } catch (err) {
@@ -1142,6 +1611,7 @@
     });
   }
   drawPlaceholders();
+  renderHistoryGallery();
   initCamera();
 })();
 </script>
