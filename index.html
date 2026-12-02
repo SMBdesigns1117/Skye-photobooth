@@ -8,6 +8,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cormorant+Garamond:wght@600;700&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- Firebase Realtime Database SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
     :root {
       --bg: #111318;
@@ -20,436 +23,154 @@
       --blue: #3b82f6;
       --epson: #00529b;
     }
-    * {
-      box-sizing: border-box;
-      font-family: system-ui, -apple-system, sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      overflow-x: hidden;
-      background: var(--bg);
-      color: var(--text);
-    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; width: 100%; overflow-x: hidden; background: var(--bg); color: var(--text); }
     body {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      min-height: 100dvh;
+      display: flex; flex-direction: column; align-items: center; min-height: 100dvh;
       padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
     }
 
+    /* Guest Mode hides all Host Print & History controls */
+    body.guest-mode .host-only { display: none !important; }
+    body.guest-mode main { grid-template-columns: 1fr; max-width: 680px; }
+
     header {
-      width: 100%;
-      max-width: 1400px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid #2b303c;
+      width: 100%; max-width: 1400px; display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #2b303c;
     }
-    h1 {
-      margin: 0;
-      font-size: clamp(1rem, 4vw, 1.25rem);
-      letter-spacing: 0.3px;
-    }
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .history-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: #262c38;
-      border: 1px solid #3a4254;
-      color: #fff;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      min-height: 34px;
-      cursor: pointer;
+    h1 { margin: 0; font-size: clamp(1rem, 4vw, 1.25rem); letter-spacing: 0.3px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill-btn {
+      display: inline-flex; align-items: center; gap: 6px; background: #262c38;
+      border: 1px solid #3a4254; color: #fff; padding: 6px 12px; border-radius: 999px;
+      font-size: 0.8rem; font-weight: 700; min-height: 34px; cursor: pointer;
     }
     .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      background: var(--panel);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      color: var(--muted);
+      display: inline-flex; align-items: center; gap: 7px; background: var(--panel);
+      padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; color: var(--muted);
     }
     .dot { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; flex-shrink: 0; }
     .dot.connected { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
 
     main {
-      width: 100%;
-      max-width: 1400px;
-      display: grid;
-      grid-template-columns: 1fr 370px;
-      gap: 20px;
-      align-items: start;
+      width: 100%; max-width: 1400px; display: grid;
+      grid-template-columns: 1fr 370px; gap: 20px; align-items: start;
     }
-    @media (max-width: 960px) {
-      main {
-        grid-template-columns: 1fr;
-        gap: 14px;
-      }
-    }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; gap: 14px; } }
 
     .card {
-      width: 100%;
-      background: var(--panel);
-      border-radius: 16px;
-      padding: 16px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+      width: 100%; background: var(--panel); border-radius: 16px;
+      padding: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.35);
     }
-    @media (max-width: 600px) {
-      .card {
-        padding: 12px;
-        border-radius: 14px;
-      }
-    }
-
     .camera-wrap {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 10;
-      max-height: 74vh;
-      background: #000;
-      border-radius: 12px;
-      overflow: hidden;
+      position: relative; width: 100%; aspect-ratio: 16 / 10; max-height: 74vh;
+      background: #000; border-radius: 12px; overflow: hidden;
     }
-    @media (max-width: 960px) {
-      .camera-wrap {
-        aspect-ratio: 4 / 3;
-        max-height: 58dvh;
-      }
-    }
-    video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transform: scaleX(-1);
-    }
+    @media (max-width: 960px) { .camera-wrap { aspect-ratio: 4 / 3; max-height: 58dvh; } }
+    video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
     .countdown-overlay {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: clamp(4.5rem, 18vw, 6.5rem);
-      font-weight: 800;
-      color: #fff;
-      text-shadow: 0 4px 20px rgba(0,0,0,0.8);
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.15s;
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-size: clamp(4.5rem, 18vw, 6.5rem); font-weight: 800; color: #fff;
+      text-shadow: 0 4px 20px rgba(0,0,0,0.8); pointer-events: none; opacity: 0; transition: opacity 0.15s;
     }
     .countdown-overlay.active { opacity: 1; }
-    .flash {
-      position: absolute;
-      inset: 0;
-      background: #fff;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s ease-out;
-    }
+    .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.25s ease-out; }
     .flash.active { opacity: 0.95; transition: none; }
 
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 12px;
-      align-items: stretch;
-    }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: stretch; }
     button {
-      border: none;
-      border-radius: 12px;
-      min-height: 48px;
-      padding: 12px 16px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
-      touch-action: manipulation;
+      border: none; border-radius: 12px; min-height: 48px; padding: 12px 16px;
+      font-size: 0.95rem; font-weight: 700; cursor: pointer; touch-action: manipulation;
       transition: transform 0.08s, background 0.15s;
     }
     button:active { transform: scale(0.97); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary {
-      background: var(--accent);
-      color: #111318;
-      flex: 2 1 200px;
-      font-size: 1.05rem;
-      font-weight: 800;
-    }
-    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
-    .btn-secondary {
-      background: #2c323f;
-      color: #fff;
-      flex: 1 1 140px;
-    }
-    .btn-secondary:hover:not(:disabled) { background: #384050; }
+    .btn-primary { background: var(--accent); color: #111318; flex: 2 1 200px; font-size: 1.08rem; font-weight: 800; }
+    .btn-secondary { background: #2c323f; color: #fff; flex: 1 1 140px; }
     .btn-print { background: var(--ok); color: #06281e; width: 100%; margin-top: 10px; }
     .btn-epson { background: var(--epson); color: #fff; width: 100%; margin-top: 10px; border: 1px solid #1e73be; }
-    .btn-epson:hover:not(:disabled) { background: #0066c0; }
     .btn-save { background: var(--blue); color: #fff; width: 100%; margin-top: 10px; }
-    .btn-save:hover:not(:disabled) { background: #2563eb; }
 
-    @media (max-width: 480px) {
-      .controls { flex-direction: column; }
-      .btn-primary {
-        order: -1;
-        width: 100%;
-        min-height: 54px;
-        font-size: 1.1rem;
-      }
-      .btn-secondary {
-        width: 100%;
-        min-height: 44px;
-        font-size: 0.9rem;
-      }
+    .guest-banner {
+      margin-top: 12px; padding: 12px; border-radius: 10px; background: #14171f;
+      border: 1px solid #2b303c; text-align: center; font-size: 0.92rem; color: var(--text);
     }
 
     details.drawer {
-      margin-top: 12px;
-      background: #14171f;
-      border: 1px solid #2b303c;
-      border-radius: 12px;
-      overflow: hidden;
+      margin-top: 12px; background: #14171f; border: 1px solid #2b303c;
+      border-radius: 12px; overflow: hidden;
     }
     details.drawer summary {
-      list-style: none;
-      min-height: 46px;
-      padding: 12px 14px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: var(--text);
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      user-select: none;
-      gap: 8px;
+      list-style: none; min-height: 46px; padding: 12px 14px; font-size: 0.9rem; font-weight: 700;
+      color: var(--text); cursor: pointer; display: flex; justify-content: space-between; align-items: center;
     }
     details.drawer summary::-webkit-details-marker { display: none; }
-    details.drawer summary::after {
-      content: '▼ Show';
-      font-size: 0.78rem;
-      color: var(--muted);
-      font-weight: 500;
-      white-space: nowrap;
-    }
+    details.drawer summary::after { content: '▼ Show'; font-size: 0.78rem; color: var(--muted); }
     details.drawer[open] summary::after { content: '▲ Hide'; }
     details.drawer[open] summary { border-bottom: 1px solid #2b303c; }
 
-    .settings {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      padding: 14px;
-      font-size: 0.84rem;
-      color: var(--muted);
-    }
+    .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px; font-size: 0.84rem; color: var(--muted); }
     @media (max-width: 600px) { .settings { grid-template-columns: 1fr; } }
     .settings label { display: flex; flex-direction: column; gap: 6px; }
     .settings label.full { grid-column: 1 / -1; }
-    .checkbox-row {
-      flex-direction: row !important;
-      align-items: center;
-      gap: 10px !important;
-      color: var(--text);
-      cursor: pointer;
-      padding-top: 4px;
-      min-height: 36px;
-    }
-    .checkbox-row input[type="checkbox"] {
-      width: 20px;
-      height: 20px;
-      flex-shrink: 0;
-    }
-    input[type="text"], select {
-      background: #1b1f27;
-      border: 1px solid #2f3542;
-      color: #fff;
-      padding: 10px 12px;
-      border-radius: 8px;
-      font-size: 16px;
-      width: 100%;
-    }
-    input[type="range"] {
-      width: 100%;
-      height: 32px;
-      accent-color: var(--accent);
-    }
+    input[type="text"], select { background: #1b1f27; border: 1px solid #2f3542; color: #fff; padding: 10px 12px; border-radius: 8px; font-size: 16px; width: 100%; }
 
-    .history-body {
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .bulk-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .bulk-bar button {
-      flex: 1 1 135px;
-      min-height: 42px;
-      padding: 8px 12px;
-      font-size: 0.82rem;
-    }
+    .history-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .bulk-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+    .bulk-bar button { flex: 1 1 135px; min-height: 42px; padding: 8px 12px; font-size: 0.82rem; }
     .btn-zip { background: var(--accent); color: #111318; }
     .btn-share-all { background: var(--blue); color: #fff; }
     .btn-clear-all { background: #2c2226; color: #fca5a5; flex: 0 1 auto !important; }
 
     .history-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
-      gap: 10px;
-      max-height: 430px;
-      overflow-y: auto;
-      padding-right: 2px;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 12px; max-height: 540px; overflow-y: auto; padding-right: 2px;
     }
-    .history-empty {
-      grid-column: 1 / -1;
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.85rem;
-      padding: 20px 8px;
-    }
+    .history-empty { grid-column: 1 / -1; text-align: center; color: var(--muted); font-size: 0.85rem; padding: 24px 8px; }
     .hist-item {
-      background: #1b1f27;
-      border: 1px solid #2e3442;
-      border-radius: 10px;
-      padding: 6px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      background: #1b1f27; border: 1px solid #2e3442; border-radius: 10px;
+      padding: 8px; display: flex; flex-direction: column; gap: 6px;
     }
     .hist-item img {
-      width: 100%;
-      aspect-ratio: 384 / 1290;
-      object-fit: cover;
-      border-radius: 6px;
-      background: #f6f6f4;
-      cursor: pointer;
+      width: 100%; aspect-ratio: 384 / 1290; object-fit: cover;
+      border-radius: 6px; background: #f6f6f4; cursor: pointer;
     }
-    .hist-meta {
-      font-size: 0.72rem;
-      color: var(--muted);
-      text-align: center;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .hist-actions {
-      display: flex;
-      gap: 4px;
-    }
-    .hist-actions button {
-      flex: 1;
-      min-height: 32px;
-      padding: 4px 6px;
-      font-size: 0.74rem;
-      border-radius: 6px;
-    }
-    .hist-btn-save { background: #2c3547; color: #fff; }
-    .hist-btn-print { background: #00529b; color: #fff; }
-    .hist-btn-del { background: #332226; color: #fca5a5; flex: 0 0 28px !important; }
+    .hist-meta { font-size: 0.74rem; color: var(--muted); text-align: center; }
+    .hist-print-stack { display: flex; flex-direction: column; gap: 5px; }
+    .hist-print-stack button { min-height: 34px; padding: 5px 8px; font-size: 0.76rem; border-radius: 7px; width: 100%; }
+    .hist-btn-epson { background: var(--epson); color: #fff; }
+    .hist-btn-c19 { background: var(--ok); color: #06281e; }
+    .hist-bottom-row { display: flex; gap: 5px; }
+    .hist-btn-save { background: #2c3547; color: #fff; flex: 1; }
+    .hist-btn-del { background: #332226; color: #fca5a5; flex: 0 0 34px !important; }
 
-    .strip-preview-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-    .preview-tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-      width: 100%;
-      max-width: 340px;
-    }
-    .tab-btn {
-      flex: 1;
-      min-height: 42px;
-      padding: 8px 10px;
-      font-size: 0.84rem;
-      border-radius: 10px;
-      background: #2c323f;
-      color: var(--muted);
-    }
-    .tab-btn.active { background: #f3f4f6; color: #111318; }
-    canvas#stripCanvas {
-      width: min(320px, 82vw);
-      height: auto;
-      background: #f6f6f4;
-      border-radius: 6px;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.5);
-    }
-    #log {
-      margin-top: 12px;
-      font-size: 0.84rem;
-      color: var(--muted);
-      text-align: center;
-      min-height: 1.4em;
-      line-height: 1.35;
-    }
+    .strip-preview-wrap { display: flex; flex-direction: column; align-items: center; }
+    canvas#stripCanvas { width: min(320px, 82vw); height: auto; background: #f6f6f4; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,0.5); }
+    #log { margin-top: 12px; font-size: 0.84rem; color: var(--muted); text-align: center; min-height: 1.4em; }
 
-    /* Dedicated Clean Print Layout for Epson L3250 / L3110 */
-    #epsonPrintSheet {
-      display: none;
-    }
+    #epsonPrintSheet { display: none; }
     @media print {
-      @page {
-        margin: 4mm;
-      }
-      body {
-        background: #ffffff !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        min-height: auto !important;
-      }
-      header, main {
-        display: none !important;
-      }
-      #epsonPrintSheet {
-        display: flex !important;
-        justify-content: center;
-        align-items: flex-start;
-        gap: 6mm;
-        width: 100%;
-        background: #ffffff;
-      }
-      #epsonPrintSheet img {
-        height: 142mm; /* Fits standard 4R (4x6 inch / 102x152mm) & A4 cleanly */
-        width: auto;
-        object-fit: contain;
-        border: 0.2mm dashed #cccccc;
-      }
+      @page { margin: 4mm; }
+      body { background: #fff !important; padding: 0 !important; margin: 0 !important; min-height: auto !important; }
+      header, main { display: none !important; }
+      #epsonPrintSheet { display: flex !important; justify-content: center; align-items: flex-start; gap: 6mm; width: 100%; background: #fff; }
+      #epsonPrintSheet img { height: 142mm; width: auto; object-fit: contain; border: 0.2mm dashed #cccccc; }
     }
   </style>
 </head>
-<body>
+<body class="guest-mode">
 
 <header>
   <h1>🧾 Puring's 70th Photobooth</h1>
   <div class="header-actions">
-    <button class="history-pill" id="btnJumpHistory" type="button">🗂️ History (<span id="historyCountTop">0</span>)</button>
-    <div class="status-pill">
+    <span class="status-pill" id="cloudPill">☁️ Connecting...</span>
+    <button class="pill-btn host-only" id="btnJumpHistory" type="button">🗂️ Host Dashboard (<span id="historyCountTop">0</span>)</button>
+    <div class="status-pill host-only">
       <span class="dot" id="btDot"></span>
       <span id="btStatus">C19 Off</span>
     </div>
+    <button class="pill-btn" id="btnToggleRole" type="button">🔒 Host Login</button>
   </div>
 </header>
 
@@ -462,12 +183,17 @@
     </div>
 
     <div class="controls">
-      <button class="btn-secondary" id="btnConnect">1. Connect C19 Thermal</button>
+      <button class="btn-secondary host-only" id="btnConnect">1. Connect C19 Thermal</button>
       <button class="btn-primary" id="btnStart">📸 Take 3-Photo Receipt</button>
     </div>
 
-    <details class="drawer" id="historyDrawer">
-      <summary>🗂️ Photo History &amp; Bulk Save (<span id="historyCountDrawer">0</span> saved)</summary>
+    <div class="guest-banner" id="guestStatus">
+      Tap <strong>Take 3-Photo Receipt</strong>! Your photos automatically appear on the Host Printing Station.
+    </div>
+
+    <!-- HOST-ONLY DASHBOARD -->
+    <details class="drawer host-only" id="historyDrawer" open>
+      <summary>🖨️ Host Print Dashboard &amp; Live Guest History (<span id="historyCountDrawer">0</span>)</summary>
       <div class="history-body">
         <div class="bulk-bar">
           <button class="btn-share-all" id="btnBulkShare" type="button" disabled>📱 Save / Share All</button>
@@ -475,14 +201,19 @@
           <button class="btn-clear-all" id="btnClearHistory" type="button" disabled>🗑️</button>
         </div>
         <div class="history-grid" id="historyGrid">
-          <div class="history-empty">No photos taken yet. Every strip automatically saves here!</div>
+          <div class="history-empty">Waiting for guests to take photos...</div>
         </div>
       </div>
     </details>
 
-    <details class="drawer" id="settingsDrawer">
-      <summary>⚙️ Settings (Epson Layout, Event Text &amp; Auto-Save)</summary>
+    <!-- HOST-ONLY SETTINGS -->
+    <details class="drawer host-only" id="settingsDrawer">
+      <summary>⚙️ Host Settings (Epson Layout, Guest Link &amp; Text)</summary>
       <div class="settings">
+        <label class="full">
+          Guest Phone Link (No Print Buttons)
+          <input type="text" id="guestShareUrl" readonly />
+        </label>
         <label>
           Epson L3250 / L3110 Copies per Sheet
           <select id="epsonCopies">
@@ -500,39 +231,20 @@
           </select>
         </label>
         <label>
-          Digital Photo Filter
-          <select id="digitalFilter">
-            <option value="color" selected>Full Natural Color</option>
-            <option value="bw">Classic B&amp;W</option>
-          </select>
-        </label>
-        <label>
-          Dithering Style (C19 Thermal Print)
-          <select id="ditherMode">
-            <option value="atkinson" selected>Atkinson Portrait (Clearest Faces)</option>
-            <option value="floyd">Floyd-Steinberg (Fine Grain)</option>
-            <option value="ordered">Halftone Grid (Newspaper Style)</option>
-          </select>
-        </label>
-        <label>
-          Face Brightness: <span id="brightVal">+15</span>
-          <input type="range" id="brightnessInput" min="-40" max="60" step="5" value="15" />
-        </label>
-        <label>
-          Contrast: <span id="contrastVal">0.95</span>
-          <input type="range" id="contrastInput" min="0.7" max="1.4" step="0.05" value="0.95" />
-        </label>
-        <label>
-          Receipt Title
-          <input type="text" id="titleInput" value="RECEIPT" maxlength="16" />
-        </label>
-        <label>
-          Celebrant Name (Footer)
+          Celebrant Name
           <input type="text" id="celebrantInput" value="PURING’S" maxlength="16" />
         </label>
-        <label class="full">
-          Subtitle
-          <input type="text" id="subtitleInput" value="great memories captured here" maxlength="34" />
+        <label>
+          Milestone Number &amp; Script
+          <input type="text" id="milestoneInput" value="70|seventy" maxlength="18" />
+        </label>
+        <label>
+          Occasion Label
+          <input type="text" id="occasionInput" value="BIRTHDAY" maxlength="18" />
+        </label>
+        <label>
+          Event Date
+          <input type="text" id="dateInput" value="12.05.2026" maxlength="16" />
         </label>
         <label class="full">
           Line 1
@@ -546,48 +258,87 @@
           Line 3
           <input type="text" id="line3Input" value="4 EVER WOULDN'T BE LONG ENOUGH" maxlength="32" />
         </label>
-        <label>
-          Milestone Number &amp; Script (e.g. 70|seventy)
-          <input type="text" id="milestoneInput" value="70|seventy" maxlength="18" />
-        </label>
-        <label>
-          Occasion Label
-          <input type="text" id="occasionInput" value="BIRTHDAY" maxlength="18" />
-        </label>
-        <label class="full">
-          Event Date
-          <input type="text" id="dateInput" value="12.05.2026" maxlength="16" />
-        </label>
-        <label class="full checkbox-row">
-          <input type="checkbox" id="autoPrintEpson" />
-          Auto-open Epson L3250 / L3110 Print Dialog right after taking photos
-        </label>
-        <label class="full checkbox-row">
-          <input type="checkbox" id="autoSaveColor" />
-          Auto-popup Save/Share after each shot (Off = fast party mode, stored in History)
-        </label>
       </div>
     </details>
   </section>
 
-  <aside class="card strip-preview-wrap" id="previewSection">
-    <div class="preview-tabs">
-      <button class="tab-btn active" id="tabDigital">Event Strip View</button>
-      <button class="tab-btn" id="tabThermal">Thermal Print B&amp;W</button>
-    </div>
+  <!-- HOST-ONLY PREVIEW PANEL -->
+  <aside class="card strip-preview-wrap host-only" id="previewSection">
     <canvas id="stripCanvas" width="384" height="1290"></canvas>
     <button class="btn-epson" id="btnPrintEpson" disabled>🖨️ Print Color on Epson (L3250 / L3110)</button>
     <button class="btn-print" id="btnPrint" disabled>🧾 Print B&amp;W on LIOTOG C19</button>
     <button class="btn-save" id="btnSaveColor" disabled>💾 Save / Share Event Strip (PNG)</button>
-    <div id="log">Ready. Allow camera access to begin.</div>
+    <div id="log">Ready.</div>
   </aside>
 </main>
 
-<!-- Hidden Print Sheet rendered only during Epson L3250 / L3110 printing -->
 <div id="epsonPrintSheet"></div>
 
 <script>
 (() => {
+  // === YOUR SKYE-PHOTOBOOTH FIREBASE CONFIG ===
+  const HOST_PIN = '7070';
+  const firebaseConfig = {
+    apiKey: "AIzaSyBeMb7fnBfuXtl1gFkx5kzXc_wOD4S83jw",
+    authDomain: "skye-photobooth.firebaseapp.com",
+    databaseURL: "https://skye-photobooth-default-rtdb.firebaseio.com",
+    projectId: "skye-photobooth",
+    storageBucket: "skye-photobooth.firebasestorage.app",
+    messagingSenderId: "804556624047",
+    appId: "1:804556624047:web:d026f848c7b2b41414845a",
+    measurementId: "G-20DS8F8Z1T"
+  };
+
+  let cloudReady = false;
+  let dbRef = null;
+  const cloudPill = document.getElementById('cloudPill');
+
+  try {
+    firebase.initializeApp(firebaseConfig);
+    dbRef = firebase.database().ref('purings70th_strips');
+    cloudReady = true;
+    cloudPill.textContent = '☁️ Live Sync On';
+    cloudPill.style.color = '#10b981';
+  } catch (e) {
+    cloudPill.textContent = '⚠️ Sync Offline';
+    cloudPill.style.color = '#fbbf24';
+  }
+
+  // === GUEST MODE vs. HOST MODE LOCK ===
+  const btnToggleRole = document.getElementById('btnToggleRole');
+  const guestShareUrl = document.getElementById('guestShareUrl');
+  let isHost = false;
+
+  function applyRole(hostActive) {
+    isHost = hostActive;
+    if (isHost) {
+      document.body.classList.remove('guest-mode');
+      btnToggleRole.textContent = '🔓 Host Mode (Lock)';
+      localStorage.setItem('skye_is_host', '1');
+    } else {
+      document.body.classList.add('guest-mode');
+      btnToggleRole.textContent = '🔒 Host Login';
+      localStorage.removeItem('skye_is_host');
+    }
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('host') === HOST_PIN || localStorage.getItem('skye_is_host') === '1') {
+    applyRole(true);
+  } else {
+    applyRole(false);
+  }
+
+  guestShareUrl.value = window.location.origin + window.location.pathname;
+
+  btnToggleRole.addEventListener('click', () => {
+    if (isHost) { applyRole(false); return; }
+    const entered = prompt('Enter Host PIN to unlock Dashboard & Printing:');
+    if (entered === HOST_PIN) applyRole(true);
+    else if (entered !== null) alert('Incorrect Host PIN.');
+  });
+
+  // === DOM & Canvas Setup ===
   const video = document.getElementById('video');
   const stripCanvas = document.getElementById('stripCanvas');
   const ctx = stripCanvas.getContext('2d', { willReadFrequently: true });
@@ -598,12 +349,10 @@
   const btnPrint = document.getElementById('btnPrint');
   const btnPrintEpson = document.getElementById('btnPrintEpson');
   const btnSaveColor = document.getElementById('btnSaveColor');
-  const tabDigital = document.getElementById('tabDigital');
-  const tabThermal = document.getElementById('tabThermal');
   const btDot = document.getElementById('btDot');
   const btStatus = document.getElementById('btStatus');
   const logEl = document.getElementById('log');
-  const previewSection = document.getElementById('previewSection');
+  const guestStatus = document.getElementById('guestStatus');
   const epsonPrintSheet = document.getElementById('epsonPrintSheet');
 
   const historyDrawer = document.getElementById('historyDrawer');
@@ -616,18 +365,7 @@
   const btnClearHistory = document.getElementById('btnClearHistory');
 
   const epsonCopies = document.getElementById('epsonCopies');
-  const autoPrintEpson = document.getElementById('autoPrintEpson');
-  const ditherMode = document.getElementById('ditherMode');
-  const digitalFilter = document.getElementById('digitalFilter');
   const paperTint = document.getElementById('paperTint');
-  const brightnessInput = document.getElementById('brightnessInput');
-  const contrastInput = document.getElementById('contrastInput');
-  const brightVal = document.getElementById('brightVal');
-  const contrastVal = document.getElementById('contrastVal');
-  const autoSaveColor = document.getElementById('autoSaveColor');
-
-  const titleInput = document.getElementById('titleInput');
-  const subtitleInput = document.getElementById('subtitleInput');
   const line1Input = document.getElementById('line1Input');
   const line2Input = document.getElementById('line2Input');
   const line3Input = document.getElementById('line3Input');
@@ -636,187 +374,165 @@
   const occasionInput = document.getElementById('occasionInput');
   const dateInput = document.getElementById('dateInput');
 
-  const W = 384;
-  const HEADER_H = 225;
-  const PHOTO_X = 64;
-  const PHOTO_W = 256;
-  const PHOTO_H = 238;
-  const PHOTO_GAP = 20;
-  const CORNER_RADIUS = 12;
-  const FOOTER_H = 290;
+  const W = 384, HEADER_H = 225, PHOTO_X = 64, PHOTO_W = 256, PHOTO_H = 238, PHOTO_GAP = 20, CORNER_RADIUS = 12, FOOTER_H = 290;
   const TOTAL_H = HEADER_H + (3 * PHOTO_H) + (2 * PHOTO_GAP) + FOOTER_H;
-
   stripCanvas.height = TOTAL_H;
 
   const thermalCanvas = document.createElement('canvas');
-  thermalCanvas.width = W;
-  thermalCanvas.height = TOTAL_H;
+  thermalCanvas.width = W; thermalCanvas.height = TOTAL_H;
   const tCtx = thermalCanvas.getContext('2d', { willReadFrequently: true });
 
   const SCALE = 2;
   const colorCanvas = document.createElement('canvas');
-  colorCanvas.width = W * SCALE;
-  colorCanvas.height = TOTAL_H * SCALE;
+  colorCanvas.width = W * SCALE; colorCanvas.height = TOTAL_H * SCALE;
   const cCtx = colorCanvas.getContext('2d');
 
   let capturedFrames = [];
   let hasStrip = false;
-  let previewMode = 'digital';
+  let liveItems = [];
 
-  function log(msg) { logEl.textContent = msg; }
+  function log(msg) {
+    logEl.textContent = msg;
+    guestStatus.textContent = msg;
+  }
 
-  // === Epson L3250 / L3110 Native Full-Color Print Handler ===
-  function printToEpson(customDataUrl = null) {
-    const imgSrc = customDataUrl || (hasStrip ? colorCanvas.toDataURL('image/png') : null);
-    if (!imgSrc) return;
-
+  // === Printing Actions (Host Only) ===
+  function printToEpson(imageUrl) {
+    if (!isHost || !imageUrl) return;
     const copies = parseInt(epsonCopies.value, 10) || 2;
     epsonPrintSheet.innerHTML = '';
     for (let i = 0; i < copies; i++) {
       const img = document.createElement('img');
-      img.src = imgSrc;
+      img.src = imageUrl;
       epsonPrintSheet.appendChild(img);
     }
-
     log('Opening Epson L3250 / L3110 print dialog...');
-    setTimeout(() => {
-      window.print();
-    }, 150);
+    setTimeout(() => window.print(), 250);
   }
 
-  btnPrintEpson.addEventListener('click', () => printToEpson());
-
-  // === IndexedDB Persistent Strip Storage ===
-  const DB_NAME = 'SkyePhotoboothDB';
-  const STORE_NAME = 'strips';
-
-  function openDB() {
-    return new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, 1);
-      req.onupgradeneeded = () => {
-        const db = req.result;
-        if (!db.objectStoreNames.contains(STORE_NAME)) {
-          db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
-        }
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  async function saveStripToHistory(blob, fileName) {
-    try {
-      const db = await openDB();
-      const buffer = await blob.arrayBuffer();
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      tx.objectStore(STORE_NAME).add({
-        fileName,
-        buffer,
-        type: 'image/png',
-        createdAt: Date.now()
-      });
-      await new Promise((res, rej) => {
-        tx.oncomplete = res;
-        tx.onerror = () => rej(tx.error);
-      });
-      await renderHistoryGallery();
-    } catch (err) {
-      console.error('History save error:', err);
-    }
-  }
-
-  async function getAllHistoryStrips() {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const req = tx.objectStore(STORE_NAME).getAll();
-      req.onsuccess = () => resolve(req.result.reverse());
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  async function deleteHistoryStrip(id) {
-    const db = await openDB();
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).delete(id);
-    await new Promise(res => { tx.oncomplete = res; });
-    await renderHistoryGallery();
-  }
-
-  async function clearAllHistoryStrips() {
-    if (!confirm('Delete all saved photobooth strips from browser history?')) return;
-    const db = await openDB();
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).clear();
-    await new Promise(res => { tx.oncomplete = res; });
-    await renderHistoryGallery();
-    log('History cleared.');
-  }
-
-  function triggerSingleBlobSave(blob, fileName) {
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    const file = new File([blob], fileName, { type: 'image/png' });
-
-    if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: "Puring's 70th Birthday Receipt" }).catch(() => {});
+  async function printImageUrlOnC19(imageUrl) {
+    if (!isHost) return;
+    if (!charCtrl) {
+      alert('Connect the LIOTOG C19 Thermal Printer first using "1. Connect C19 Thermal".');
       return;
     }
+    log('Preparing photo for C19 thermal print...');
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = imageUrl; });
 
-    const blobUrl = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.download = fileName;
-    link.href = blobUrl;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    tCtx.drawImage(img, 0, 0, W, TOTAL_H);
+    const imgData = tCtx.getImageData(0, 0, W, TOTAL_H);
+    const data = imgData.data;
+    const gray = new Float32Array(W * TOTAL_H);
+    for (let i = 0; i < gray.length; i++) {
+      gray[i] = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
+    }
+    for (let y = 0; y < TOTAL_H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        const oldP = gray[i];
+        const newP = oldP < 145 ? 0 : 255;
+        const err = (oldP - newP) / 8;
+        gray[i] = newP;
+        if (x + 1 < W) gray[i + 1] += err;
+        if (x + 2 < W) gray[i + 2] += err;
+        if (y + 1 < TOTAL_H) {
+          if (x > 0) gray[i + W - 1] += err;
+          gray[i + W] += err;
+          if (x + 1 < W) gray[i + W + 1] += err;
+        }
+        if (y + 2 < TOTAL_H) gray[i + 2 * W] += err;
+      }
+    }
+    for (let i = 0; i < gray.length; i++) {
+      const v = gray[i];
+      data[i * 4] = v; data[i * 4 + 1] = v; data[i * 4 + 2] = v; data[i * 4 + 3] = 255;
+    }
+    tCtx.putImageData(imgData, 0, 0);
+    await printToThermalPrinter();
+  }
 
-    if (isMobile) {
-      const win = window.open(blobUrl, '_blank');
-      if (!win) window.location.href = blobUrl;
+  btnPrintEpson.addEventListener('click', () => {
+    if (hasStrip) printToEpson(colorCanvas.toDataURL('image/jpeg', 0.92));
+  });
+
+  // === Realtime Database Direct Sync ===
+  async function uploadAndRecordStrip(dataUrl, fileName) {
+    const deviceLabel = /iPhone|iPad/i.test(navigator.userAgent) ? 'iPhone' : (/Android/i.test(navigator.userAgent) ? 'Android' : 'Desktop');
+    if (cloudReady) {
+      log('Sending strip to Host Printing Station...');
+      try {
+        await dbRef.push({
+          fileName,
+          url: dataUrl,
+          device: deviceLabel,
+          createdAt: Date.now()
+        });
+        log('✅ Sent to Host Station! Next guest can take a photo.');
+      } catch (err) {
+        log('Upload error (check Firebase Database Rules): ' + err.message);
+      }
     }
   }
 
-  let activeObjectUrls = [];
-  async function renderHistoryGallery() {
-    activeObjectUrls.forEach(u => URL.revokeObjectURL(u));
-    activeObjectUrls = [];
+  if (cloudReady) {
+    dbRef.orderByChild('createdAt').on('value', (snap) => {
+      const list = [];
+      snap.forEach((child) => {
+        list.push({ key: child.key, ...child.val() });
+      });
+      liveItems = list.reverse();
+      renderHistoryGallery(liveItems);
+    }, (err) => {
+      cloudPill.textContent = '⚠️ Check DB Rules';
+      cloudPill.style.color = '#ef4444';
+      log('Firebase Rules error: ' + err.message);
+    });
+  }
 
-    const items = await getAllHistoryStrips();
+  function renderHistoryGallery(items) {
     historyCountTop.textContent = items.length;
     historyCountDrawer.textContent = items.length;
-
     const disabled = items.length === 0;
     btnBulkShare.disabled = disabled;
     btnBulkZip.disabled = disabled;
     btnClearHistory.disabled = disabled;
 
-    if (items.length === 0) {
-      historyGrid.innerHTML = '<div class="history-empty">No photos taken yet. Every strip automatically saves here!</div>';
+    if (!items.length) {
+      historyGrid.innerHTML = '<div class="history-empty">Waiting for guests to take photos...</div>';
       return;
     }
 
     historyGrid.innerHTML = '';
     items.forEach((item, idx) => {
-      const blob = new Blob([item.buffer], { type: item.type || 'image/png' });
-      const url = URL.createObjectURL(blob);
-      activeObjectUrls.push(url);
-
+      const num = items.length - idx;
       const timeStr = new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const card = document.createElement('div');
       card.className = 'hist-item';
       card.innerHTML = `
-        <img src="${url}" alt="Strip ${items.length - idx}" loading="lazy" />
-        <div class="hist-meta">#${items.length - idx} • ${timeStr}</div>
-        <div class="hist-actions">
-          <button class="hist-btn-save" type="button">Save</button>
-          <button class="hist-btn-print" type="button" title="Print on Epson">🖨️</button>
+        <img src="${item.url}" alt="Strip ${num}" loading="lazy" />
+        <div class="hist-meta">#${num} • ${item.device || 'Guest'} • ${timeStr}</div>
+        <div class="hist-print-stack">
+          <button class="hist-btn-epson" type="button">🖨️ Print Epson</button>
+          <button class="hist-btn-c19" type="button">🧾 Print C19</button>
+        </div>
+        <div class="hist-bottom-row">
+          <button class="hist-btn-save" type="button">💾 Save</button>
           <button class="hist-btn-del" type="button" title="Delete">✕</button>
         </div>
       `;
-      card.querySelector('img').onclick = () => triggerSingleBlobSave(blob, item.fileName);
-      card.querySelector('.hist-btn-save').onclick = () => triggerSingleBlobSave(blob, item.fileName);
-      card.querySelector('.hist-btn-print').onclick = () => printToEpson(url);
-      card.querySelector('.hist-btn-del').onclick = () => deleteHistoryStrip(item.id);
+      card.querySelector('.hist-btn-epson').onclick = () => printToEpson(item.url);
+      card.querySelector('.hist-btn-c19').onclick = () => printImageUrlOnC19(item.url);
+      card.querySelector('.hist-btn-save').onclick = () => {
+        const a = document.createElement('a');
+        a.href = item.url;
+        a.download = item.fileName || `strip-${num}.jpg`;
+        a.click();
+      };
+      card.querySelector('.hist-btn-del').onclick = async () => {
+        if (!confirm(`Delete Strip #${num}?`)) return;
+        if (cloudReady) await dbRef.child(item.key).remove();
+      };
       historyGrid.appendChild(card);
     });
   }
@@ -826,62 +542,39 @@
     historyDrawer.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
-  btnClearHistory.addEventListener('click', clearAllHistoryStrips);
-
-  btnBulkShare.addEventListener('click', async () => {
-    const items = await getAllHistoryStrips();
-    if (!items.length) return;
-
-    const files = items.map((item, idx) => {
-      const blob = new Blob([item.buffer], { type: 'image/png' });
-      return new File([blob], item.fileName || `strip-${idx + 1}.png`, { type: 'image/png' });
-    });
-
-    if (navigator.canShare && navigator.canShare({ files })) {
-      try {
-        await navigator.share({
-          files,
-          title: `Puring's 70th Photobooth (${files.length} Strips)`
-        });
-        log(`Shared ${files.length} strips!`);
-        return;
-      } catch (err) {
-        if (err.name === 'AbortError') return;
-      }
-    }
-    btnBulkZip.click();
+  btnClearHistory.addEventListener('click', async () => {
+    if (!confirm('Delete ALL guest strips from the dashboard?')) return;
+    if (cloudReady) await dbRef.remove();
   });
 
-  btnBulkZip.addEventListener('click', async () => {
-    const items = await getAllHistoryStrips();
-    if (!items.length) return;
-    if (typeof JSZip === 'undefined') {
-      alert('ZIP library still loading—check internet connection or use Save / Share All.');
-      return;
-    }
+  function dataUrlToBlob(dataUrl) {
+    const parts = dataUrl.split(',');
+    const mime = parts[0].match(/:(.*?);/)[1];
+    const bstr = atob(parts[1]);
+    let n = bstr.length;
+    const u8arr = new Uint8Array(n);
+    while (n--) u8arr[n] = bstr.charCodeAt(n);
+    return new Blob([u8arr], { type: mime });
+  }
 
+  btnBulkZip.addEventListener('click', async () => {
+    if (!liveItems.length || typeof JSZip === 'undefined') return;
     btnBulkZip.disabled = true;
-    log(`Zipping ${items.length} strips...`);
+    log(`Zipping ${liveItems.length} strips...`);
     try {
       const zip = new JSZip();
       const folder = zip.folder('purings-70th-photobooth');
-      items.slice().reverse().forEach((item, idx) => {
-        const num = String(idx + 1).padStart(3, '0');
-        folder.file(`${num}-${item.fileName}`, item.buffer);
-      });
-
+      for (let i = 0; i < liveItems.length; i++) {
+        const item = liveItems[liveItems.length - 1 - i];
+        const blob = dataUrlToBlob(item.url);
+        folder.file(`${String(i + 1).padStart(3, '0')}-${item.fileName}`, blob);
+      }
       const zipBlob = await zip.generateAsync({ type: 'blob' });
-      const stamp = new Date().toISOString().slice(0, 10);
-      const zipName = `purings-70th-all-strips-${stamp}.zip`;
-      const url = URL.createObjectURL(zipBlob);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = zipName;
-      document.body.appendChild(a);
+      a.href = URL.createObjectURL(zipBlob);
+      a.download = `purings-70th-all-strips.zip`;
       a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-      log(`Downloaded ${zipName} (${items.length} strips)!`);
+      log(`Downloaded ZIP with ${liveItems.length} strips!`);
     } catch (err) {
       log('ZIP error: ' + err.message);
     } finally {
@@ -889,30 +582,32 @@
     }
   });
 
+  btnBulkShare.addEventListener('click', async () => {
+    if (!liveItems.length) return;
+    const files = liveItems.map(item => new File([dataUrlToBlob(item.url)], item.fileName, { type: 'image/jpeg' }));
+    if (navigator.canShare && navigator.canShare({ files })) {
+      await navigator.share({ files, title: `Puring's 70th Strips` }).catch(() => {});
+    } else {
+      btnBulkZip.click();
+    }
+  });
+
+  // === Camera & Receipt Artwork Renderer ===
   async function initCamera() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1280 }, height: { ideal: 960 }, facingMode: 'user' },
-        audio: false
+        video: { width: { ideal: 1280 }, height: { ideal: 960 }, facingMode: 'user' }, audio: false
       });
       video.srcObject = stream;
-    } catch (err) {
-      log('Camera error: ' + err.message);
-    }
+    } catch (err) { log('Camera error: ' + err.message); }
   }
 
-  function roundRectPath(context, x, y, width, height, radius) {
-    context.beginPath();
-    context.moveTo(x + radius, y);
-    context.lineTo(x + width - radius, y);
-    context.quadraticCurveTo(x + width, y, x + width, y + radius);
-    context.lineTo(x + width, y + height - radius);
-    context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-    context.lineTo(x + radius, y + height);
-    context.quadraticCurveTo(x, y + height, x, y + height - radius);
-    context.lineTo(x, y + radius);
-    context.quadraticCurveTo(x, y, x + radius, y);
-    context.closePath();
+  function roundRectPath(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, y + h - r);
+    c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r);
+    c.quadraticCurveTo(x, y, x + r, y); c.closePath();
   }
 
   function seededRand(seed) {
@@ -923,10 +618,7 @@
   function drawCheckeredSpeckledPaper(targetCtx, checkColor) {
     targetCtx.fillStyle = '#f6f6f4';
     targetCtx.fillRect(0, 0, W, TOTAL_H);
-
-    const sq = 13.5;
-    const cols = 3;
-    const rows = Math.ceil(TOTAL_H / sq);
+    const sq = 13.5, cols = 3, rows = Math.ceil(TOTAL_H / sq);
     targetCtx.fillStyle = checkColor;
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
@@ -936,40 +628,28 @@
         }
       }
     }
-
     for (let i = 0; i < 480; i++) {
-      const sx = seededRand(i + 11) * W;
-      const sy = seededRand(i + 517) * TOTAL_H;
-      const sr = 0.6 + seededRand(i + 911) * 1.1;
+      const sx = seededRand(i + 11) * W, sy = seededRand(i + 517) * TOTAL_H, sr = 0.6 + seededRand(i + 911) * 1.1;
       targetCtx.fillStyle = i % 3 === 0 ? 'rgba(65, 72, 68, 0.22)' : 'rgba(130, 134, 130, 0.16)';
-      targetCtx.beginPath();
-      targetCtx.arc(sx, sy, sr, 0, Math.PI * 2);
-      targetCtx.fill();
+      targetCtx.beginPath(); targetCtx.arc(sx, sy, sr, 0, Math.PI * 2); targetCtx.fill();
     }
   }
 
   function drawDottedLine(targetCtx, y, color) {
     targetCtx.fillStyle = color;
-    for (let x = 50; x <= W - 52; x += 6) {
-      targetCtx.fillRect(x, y, 3, 2.2);
-    }
+    for (let x = 50; x <= W - 52; x += 6) targetCtx.fillRect(x, y, 3, 2.2);
   }
 
   function drawReceiptHeader(targetCtx, fgColor) {
-    targetCtx.fillStyle = fgColor;
-    targetCtx.textAlign = 'center';
-
+    targetCtx.fillStyle = fgColor; targetCtx.textAlign = 'center';
     targetCtx.font = '900 40px "Montserrat", "Arial Black", Impact, sans-serif';
-    targetCtx.fillText(titleInput.value.toUpperCase(), W / 2, 58);
-
+    targetCtx.fillText('RECEIPT', W / 2, 58);
     targetCtx.font = 'bold 11.5px "Courier New", monospace';
-    targetCtx.fillText(subtitleInput.value, W / 2, 78);
-
+    targetCtx.fillText('great memories captured here', W / 2, 78);
     drawDottedLine(targetCtx, 96, fgColor);
     targetCtx.font = 'bold 11px "Courier New", monospace';
     targetCtx.fillText('No.  Item Unit   price   Qty.  Price', W / 2, 112);
     drawDottedLine(targetCtx, 120, fgColor);
-
     targetCtx.textAlign = 'left';
     targetCtx.font = '12.5px "Courier New", monospace';
     targetCtx.fillText(line1Input.value, 64, 146);
@@ -977,488 +657,139 @@
     targetCtx.fillText(line3Input.value, 64, 190);
   }
 
-  function drawPhotoStickers(targetCtx, isThermal) {
-    const p1Y = HEADER_H;
-    const p2Y = HEADER_H + (PHOTO_H + PHOTO_GAP);
-    const p3Y = HEADER_H + 2 * (PHOTO_H + PHOTO_GAP);
-
-    // 1. Top-left 8-point starburst asterisk on Photo 1
+  function drawPhotoStickers(targetCtx) {
+    const p1Y = HEADER_H, p2Y = HEADER_H + (PHOTO_H + PHOTO_GAP), p3Y = HEADER_H + 2 * (PHOTO_H + PHOTO_GAP);
     targetCtx.save();
     targetCtx.translate(PHOTO_X + 8, p1Y + 8);
-    targetCtx.strokeStyle = isThermal ? '#000000' : '#4a0404';
+    targetCtx.strokeStyle = '#4a0404';
     targetCtx.lineWidth = 4.5;
-    targetCtx.lineCap = 'butt';
     for (let a = 0; a < 4; a++) {
-      targetCtx.save();
-      targetCtx.rotate((a * Math.PI) / 4);
-      targetCtx.beginPath();
-      targetCtx.moveTo(-26, 0);
-      targetCtx.lineTo(26, 0);
-      targetCtx.stroke();
-      targetCtx.restore();
-    }
-    if (!isThermal) {
-      targetCtx.strokeStyle = '#7f1d1d';
-      targetCtx.lineWidth = 1.5;
-      for (let a = 0; a < 4; a++) {
-        targetCtx.save();
-        targetCtx.rotate((a * Math.PI) / 4);
-        targetCtx.beginPath();
-        targetCtx.moveTo(-24, 0);
-        targetCtx.lineTo(24, 0);
-        targetCtx.stroke();
-        targetCtx.restore();
-      }
+      targetCtx.save(); targetCtx.rotate((a * Math.PI) / 4);
+      targetCtx.beginPath(); targetCtx.moveTo(-26, 0); targetCtx.lineTo(26, 0); targetCtx.stroke(); targetCtx.restore();
     }
     targetCtx.restore();
 
-    // 2. Right-side triple chevrons (>>>) overlapping Photo 2
     targetCtx.save();
     targetCtx.translate(PHOTO_X + PHOTO_W - 14, p2Y + 76);
     for (let k = 0; k < 3; k++) {
       const ox = k * 10;
-      targetCtx.beginPath();
-      targetCtx.moveTo(ox, -11);
-      targetCtx.lineTo(ox + 10, 0);
-      targetCtx.lineTo(ox, 11);
-      targetCtx.closePath();
-      targetCtx.fillStyle = isThermal ? '#ffffff' : '#9ca8a1';
-      targetCtx.fill();
-      targetCtx.lineWidth = 1.8;
-      targetCtx.strokeStyle = '#111914';
-      targetCtx.stroke();
+      targetCtx.beginPath(); targetCtx.moveTo(ox, -11); targetCtx.lineTo(ox + 10, 0); targetCtx.lineTo(ox, 11); targetCtx.closePath();
+      targetCtx.fillStyle = '#9ca8a1'; targetCtx.fill();
+      targetCtx.lineWidth = 1.8; targetCtx.strokeStyle = '#111914'; targetCtx.stroke();
     }
     targetCtx.restore();
 
-    // 3. Top-left tilted heart speech bubble on Photo 3
     targetCtx.save();
-    targetCtx.translate(PHOTO_X + 6, p3Y + 34);
-    targetCtx.rotate(-0.22);
-    targetCtx.fillStyle = '#ffffff';
-    targetCtx.strokeStyle = '#111914';
-    targetCtx.lineWidth = 1.8;
-    roundRectPath(targetCtx, -17, -14, 34, 24, 4);
-    targetCtx.fill();
-    targetCtx.stroke();
-    targetCtx.beginPath();
-    targetCtx.moveTo(-4, 10);
-    targetCtx.lineTo(0, 16);
-    targetCtx.lineTo(5, 10);
-    targetCtx.closePath();
-    targetCtx.fill();
-    targetCtx.stroke();
-    targetCtx.fillStyle = isThermal ? '#000000' : '#7f1d1d';
-    targetCtx.beginPath();
-    targetCtx.moveTo(0, 4);
-    targetCtx.bezierCurveTo(-7, -2, -7, -8, 0, -4);
-    targetCtx.bezierCurveTo(7, -8, 7, -2, 0, 4);
-    targetCtx.fill();
+    targetCtx.translate(PHOTO_X + 6, p3Y + 34); targetCtx.rotate(-0.22);
+    targetCtx.fillStyle = '#fff'; targetCtx.strokeStyle = '#111914'; targetCtx.lineWidth = 1.8;
+    roundRectPath(targetCtx, -17, -14, 34, 24, 4); targetCtx.fill(); targetCtx.stroke();
+    targetCtx.beginPath(); targetCtx.moveTo(-4, 10); targetCtx.lineTo(0, 16); targetCtx.lineTo(5, 10); targetCtx.closePath();
+    targetCtx.fill(); targetCtx.stroke();
+    targetCtx.fillStyle = '#7f1d1d';
+    targetCtx.beginPath(); targetCtx.moveTo(0, 4); targetCtx.bezierCurveTo(-7, -2, -7, -8, 0, -4);
+    targetCtx.bezierCurveTo(7, -8, 7, -2, 0, 4); targetCtx.fill();
     targetCtx.restore();
 
-    // 4. Bottom-right interlocking burgundy rings on Photo 3
     targetCtx.save();
     targetCtx.translate(PHOTO_X + PHOTO_W - 16, p3Y + PHOTO_H - 6);
-    targetCtx.strokeStyle = isThermal ? '#000000' : '#5c0a0a';
-    targetCtx.lineWidth = 3.5;
-    targetCtx.beginPath();
-    targetCtx.ellipse(0, -6, 22, 11, 0, 0, Math.PI * 2);
-    targetCtx.stroke();
-    targetCtx.beginPath();
-    targetCtx.ellipse(0, 4, 22, 11, 0, 0, Math.PI * 2);
-    targetCtx.stroke();
+    targetCtx.strokeStyle = '#5c0a0a'; targetCtx.lineWidth = 3.5;
+    targetCtx.beginPath(); targetCtx.ellipse(0, -6, 22, 11, 0, 0, Math.PI * 2); targetCtx.stroke();
+    targetCtx.beginPath(); targetCtx.ellipse(0, 4, 22, 11, 0, 0, Math.PI * 2); targetCtx.stroke();
     targetCtx.restore();
   }
 
   function drawSpacedText(targetCtx, text, centerX, y, tracking) {
     const chars = text.split('');
     let totalW = 0;
-    chars.forEach((ch, idx) => {
-      totalW += targetCtx.measureText(ch).width + (idx < chars.length - 1 ? tracking : 0);
-    });
+    chars.forEach((ch, idx) => { totalW += targetCtx.measureText(ch).width + (idx < chars.length - 1 ? tracking : 0); });
     let curX = centerX - totalW / 2;
     targetCtx.textAlign = 'left';
-    chars.forEach((ch) => {
-      targetCtx.fillText(ch, curX, y);
-      curX += targetCtx.measureText(ch).width + tracking;
-    });
+    chars.forEach((ch) => { targetCtx.fillText(ch, curX, y); curX += targetCtx.measureText(ch).width + tracking; });
   }
 
-  function drawEditorialEventFooter(targetCtx, isThermal) {
-    const photo3Bottom = HEADER_H + (3 * PHOTO_H) + (2 * PHOTO_GAP);
-    const centerX = W / 2;
-
-    targetCtx.fillStyle = isThermal ? '#000000' : '#1d3225';
+  function drawEditorialEventFooter(targetCtx) {
+    const photo3Bottom = HEADER_H + (3 * PHOTO_H) + (2 * PHOTO_GAP), centerX = W / 2;
+    targetCtx.fillStyle = '#1d3225';
     targetCtx.font = '600 22px "Cormorant Garamond", Georgia, serif';
     drawSpacedText(targetCtx, celebrantInput.value.toUpperCase(), centerX, photo3Bottom + 48, 7);
 
     const [numStr, scriptStr = ''] = milestoneInput.value.split('|');
     const numY = photo3Bottom + 162;
-
-    targetCtx.save();
-    targetCtx.textAlign = 'center';
+    targetCtx.save(); targetCtx.textAlign = 'center';
     targetCtx.font = '900 132px "Montserrat", "Arial Black", sans-serif';
-    targetCtx.fillStyle = isThermal ? 'rgba(0, 0, 0, 0.14)' : 'rgba(205, 208, 206, 0.55)';
-    targetCtx.fillText(numStr, centerX, numY);
-    targetCtx.restore();
+    targetCtx.fillStyle = 'rgba(205, 208, 206, 0.55)';
+    targetCtx.fillText(numStr, centerX, numY); targetCtx.restore();
 
     if (scriptStr) {
-      targetCtx.save();
-      targetCtx.textAlign = 'center';
-      targetCtx.font = '66px "Alex Brush", "Great Vibes", cursive';
-      targetCtx.fillStyle = isThermal ? '#000000' : '#d2a268';
+      targetCtx.save(); targetCtx.textAlign = 'center';
+      targetCtx.font = '66px "Alex Brush", cursive';
+      targetCtx.fillStyle = '#d2a268';
       targetCtx.fillText(scriptStr, centerX + 4, numY - 34);
-
       const textW = targetCtx.measureText(scriptStr).width;
-      targetCtx.strokeStyle = isThermal ? '#000000' : '#d2a268';
-      targetCtx.lineWidth = 1.4;
-      targetCtx.beginPath();
-      targetCtx.moveTo(centerX - textW / 2 - 4, numY - 46);
-      targetCtx.bezierCurveTo(centerX - textW / 2 - 38, numY - 52, centerX - textW / 2 - 62, numY - 36, 12, numY - 44);
-      targetCtx.stroke();
-
-      targetCtx.beginPath();
-      targetCtx.moveTo(centerX + textW / 2 - 2, numY - 46);
-      targetCtx.bezierCurveTo(centerX + textW / 2 + 34, numY - 54, centerX + textW / 2 + 64, numY - 38, W - 12, numY - 46);
-      targetCtx.stroke();
+      targetCtx.strokeStyle = '#d2a268'; targetCtx.lineWidth = 1.4;
+      targetCtx.beginPath(); targetCtx.moveTo(centerX - textW / 2 - 4, numY - 46);
+      targetCtx.bezierCurveTo(centerX - textW / 2 - 38, numY - 52, centerX - textW / 2 - 62, numY - 36, 12, numY - 44); targetCtx.stroke();
+      targetCtx.beginPath(); targetCtx.moveTo(centerX + textW / 2 - 2, numY - 46);
+      targetCtx.bezierCurveTo(centerX + textW / 2 + 34, numY - 54, centerX + textW / 2 + 64, numY - 38, W - 12, numY - 46); targetCtx.stroke();
       targetCtx.restore();
     }
 
-    targetCtx.fillStyle = isThermal ? '#000000' : '#1d3225';
+    targetCtx.fillStyle = '#1d3225';
     targetCtx.font = '600 22px "Cormorant Garamond", Georgia, serif';
     drawSpacedText(targetCtx, occasionInput.value.toUpperCase(), centerX, photo3Bottom + 204, 7);
-
-    targetCtx.fillStyle = isThermal ? '#000000' : '#1d3225';
     targetCtx.font = 'bold 12px "Courier New", monospace';
     drawSpacedText(targetCtx, dateInput.value, centerX, TOTAL_H - 28, 3.5);
   }
 
-  function updateVisibleCanvas() {
-    ctx.clearRect(0, 0, W, TOTAL_H);
-    if (previewMode === 'digital') {
-      ctx.drawImage(colorCanvas, 0, 0, W, TOTAL_H);
-    } else {
-      ctx.drawImage(thermalCanvas, 0, 0, W, TOTAL_H);
-    }
-  }
-
-  function drawPlaceholders() {
-    tCtx.fillStyle = '#ffffff';
-    tCtx.fillRect(0, 0, W, TOTAL_H);
-    const sq = 13.5;
-    tCtx.fillStyle = '#000000';
-    for (let r = 0; r < Math.ceil(TOTAL_H / sq); r++) {
-      for (let c = 0; c < 3; c++) {
-        if ((r + c) % 2 === 0) {
-          tCtx.fillRect(c * sq, r * sq, sq, sq);
-          tCtx.fillRect(W - (3 * sq) + (c * sq), r * sq, sq, sq);
-        }
-      }
-    }
-    drawReceiptHeader(tCtx, '#000000');
-    for (let i = 0; i < 3; i++) {
-      const y = HEADER_H + i * (PHOTO_H + PHOTO_GAP);
-      tCtx.save();
-      roundRectPath(tCtx, PHOTO_X, y, PHOTO_W, PHOTO_H, CORNER_RADIUS);
-      tCtx.strokeStyle = '#000000';
-      tCtx.lineWidth = 2.5;
-      tCtx.stroke();
-      tCtx.font = 'bold 16px "Courier New", monospace';
-      tCtx.textAlign = 'center';
-      tCtx.fillStyle = '#000000';
-      tCtx.fillText(`[ PHOTO ${i + 1} ]`, W / 2, y + PHOTO_H / 2);
-      tCtx.restore();
-    }
-    drawPhotoStickers(tCtx, true);
-    drawEditorialEventFooter(tCtx, true);
-
+  function renderDigitalStrip() {
     cCtx.save();
     cCtx.scale(SCALE, SCALE);
     drawCheckeredSpeckledPaper(cCtx, paperTint.value);
     drawReceiptHeader(cCtx, '#1d3225');
-    for (let i = 0; i < 3; i++) {
-      const y = HEADER_H + i * (PHOTO_H + PHOTO_GAP);
-      cCtx.save();
-      roundRectPath(cCtx, PHOTO_X, y, PHOTO_W, PHOTO_H, CORNER_RADIUS);
-      cCtx.fillStyle = '#e7eae8';
-      cCtx.fill();
-      cCtx.strokeStyle = '#d4c3aa';
-      cCtx.lineWidth = 2;
-      cCtx.stroke();
-      cCtx.font = 'bold 16px "Courier New", monospace';
-      cCtx.textAlign = 'center';
-      cCtx.fillStyle = '#1d3225';
-      cCtx.fillText(`[ PHOTO ${i + 1} ]`, W / 2, y + PHOTO_H / 2);
-      cCtx.restore();
-    }
-    drawPhotoStickers(cCtx, false);
-    drawEditorialEventFooter(cCtx, false);
-    cCtx.restore();
-
-    updateVisibleCanvas();
-  }
-
-  function prepareGrayscale(imgData, brightness, contrast) {
-    const data = imgData.data;
-    const raw = new Float32Array(PHOTO_W * PHOTO_H);
-
-    for (let i = 0; i < raw.length; i++) {
-      const r = data[i * 4];
-      const g = data[i * 4 + 1];
-      const b = data[i * 4 + 2];
-      let lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-      lum = Math.pow(Math.max(0, Math.min(1, lum)), 0.85) * 255;
-      lum = (lum - 128) * contrast + 128 + brightness;
-      raw[i] = Math.max(0, Math.min(255, lum));
-    }
-
-    const out = new Float32Array(raw);
-    for (let y = 1; y < PHOTO_H - 1; y++) {
-      for (let x = 1; x < PHOTO_W - 1; x++) {
-        const i = y * PHOTO_W + x;
-        const blur = (
-          raw[i - PHOTO_W - 1] + raw[i - PHOTO_W] + raw[i - PHOTO_W + 1] +
-          raw[i - 1] + raw[i] + raw[i + 1] +
-          raw[i + PHOTO_W - 1] + raw[i + PHOTO_W] + raw[i + PHOTO_W + 1]
-        ) / 9;
-        const sharpened = raw[i] + 0.45 * (raw[i] - blur);
-        out[i] = Math.max(0, Math.min(255, sharpened));
-      }
-    }
-    return out;
-  }
-
-  function renderBothReceipts() {
-    const brightness = parseFloat(brightnessInput.value);
-    const contrast = parseFloat(contrastInput.value);
-    const mode = ditherMode.value;
-    const checkColor = paperTint.value;
-    const isDigitalBW = digitalFilter.value === 'bw';
-
-    // A. Thermal 1-bit B&W
-    tCtx.fillStyle = '#ffffff';
-    tCtx.fillRect(0, 0, W, TOTAL_H);
-    const sq = 13.5;
-    tCtx.fillStyle = '#000000';
-    for (let r = 0; r < Math.ceil(TOTAL_H / sq); r++) {
-      for (let c = 0; c < 3; c++) {
-        if ((r + c) % 2 === 0) {
-          tCtx.fillRect(c * sq, r * sq, sq, sq);
-          tCtx.fillRect(W - (3 * sq) + (c * sq), r * sq, sq, sq);
-        }
-      }
-    }
-    drawReceiptHeader(tCtx, '#000000');
-
-    const bayer4 = [
-      [ 15, 135,  45, 165],
-      [195,  75, 225, 105],
-      [ 60, 180,  30, 150],
-      [240, 120, 210,  90]
-    ];
-
-    capturedFrames.forEach((frameCanvas, idx) => {
-      const destY = HEADER_H + idx * (PHOTO_H + PHOTO_GAP);
-
-      const tempC = document.createElement('canvas');
-      tempC.width = PHOTO_W;
-      tempC.height = PHOTO_H;
-      const tmpCtx = tempC.getContext('2d');
-      tmpCtx.drawImage(frameCanvas, 0, 0, PHOTO_W, PHOTO_H);
-
-      const imgData = tmpCtx.getImageData(0, 0, PHOTO_W, PHOTO_H);
-      const data = imgData.data;
-      const gray = prepareGrayscale(imgData, brightness, contrast);
-
-      if (mode === 'atkinson') {
-        for (let y = 0; y < PHOTO_H; y++) {
-          for (let x = 0; x < PHOTO_W; x++) {
-            const i = y * PHOTO_W + x;
-            const oldPixel = gray[i];
-            const newPixel = oldPixel < 128 ? 0 : 255;
-            const err = (oldPixel - newPixel) / 8;
-            gray[i] = newPixel;
-
-            if (x + 1 < PHOTO_W) gray[i + 1] += err;
-            if (x + 2 < PHOTO_W) gray[i + 2] += err;
-            if (y + 1 < PHOTO_H) {
-              if (x > 0) gray[i + PHOTO_W - 1] += err;
-              gray[i + PHOTO_W] += err;
-              if (x + 1 < PHOTO_W) gray[i + PHOTO_W + 1] += err;
-            }
-            if (y + 2 < PHOTO_H) gray[i + 2 * PHOTO_W] += err;
-          }
-        }
-      } else if (mode === 'floyd') {
-        for (let y = 0; y < PHOTO_H; y++) {
-          for (let x = 0; x < PHOTO_W; x++) {
-            const i = y * PHOTO_W + x;
-            const oldPixel = gray[i];
-            const newPixel = oldPixel < 128 ? 0 : 255;
-            const err = oldPixel - newPixel;
-            gray[i] = newPixel;
-
-            if (x + 1 < PHOTO_W) gray[i + 1] += err * 7 / 16;
-            if (y + 1 < PHOTO_H) {
-              if (x > 0) gray[i + PHOTO_W - 1] += err * 3 / 16;
-              gray[i + PHOTO_W] += err * 5 / 16;
-              if (x + 1 < PHOTO_W) gray[i + PHOTO_W + 1] += err * 1 / 16;
-            }
-          }
-        }
-      } else {
-        for (let y = 0; y < PHOTO_H; y++) {
-          for (let x = 0; x < PHOTO_W; x++) {
-            const i = y * PHOTO_W + x;
-            gray[i] = gray[i] < bayer4[y % 4][x % 4] ? 0 : 255;
-          }
-        }
-      }
-
-      for (let i = 0; i < gray.length; i++) {
-        const v = gray[i];
-        data[i * 4] = v;
-        data[i * 4 + 1] = v;
-        data[i * 4 + 2] = v;
-        data[i * 4 + 3] = 255;
-      }
-      tmpCtx.putImageData(imgData, 0, 0);
-
-      tCtx.save();
-      roundRectPath(tCtx, PHOTO_X, destY, PHOTO_W, PHOTO_H, CORNER_RADIUS);
-      tCtx.clip();
-      tCtx.drawImage(tempC, PHOTO_X, destY);
-      tCtx.restore();
-
-      tCtx.save();
-      roundRectPath(tCtx, PHOTO_X, destY, PHOTO_W, PHOTO_H, CORNER_RADIUS);
-      tCtx.strokeStyle = '#000000';
-      tCtx.lineWidth = 2.5;
-      tCtx.stroke();
-      tCtx.restore();
-    });
-    drawPhotoStickers(tCtx, true);
-    drawEditorialEventFooter(tCtx, true);
-
-    // B. Digital Speckled Checkerboard Event Strip
-    cCtx.save();
-    cCtx.scale(SCALE, SCALE);
-    drawCheckeredSpeckledPaper(cCtx, checkColor);
-    drawReceiptHeader(cCtx, '#1d3225');
-
     capturedFrames.forEach((frameCanvas, idx) => {
       const destY = HEADER_H + idx * (PHOTO_H + PHOTO_GAP);
       cCtx.save();
       roundRectPath(cCtx, PHOTO_X, destY, PHOTO_W, PHOTO_H, CORNER_RADIUS);
       cCtx.clip();
-      if (isDigitalBW) {
-        cCtx.filter = 'grayscale(100%) contrast(108%) brightness(103%)';
-      }
       cCtx.drawImage(frameCanvas, PHOTO_X, destY, PHOTO_W, PHOTO_H);
-      cCtx.filter = 'none';
       cCtx.restore();
-
       cCtx.save();
       roundRectPath(cCtx, PHOTO_X, destY, PHOTO_W, PHOTO_H, CORNER_RADIUS);
-      cCtx.strokeStyle = '#d4c3aa';
-      cCtx.lineWidth = 2;
-      cCtx.stroke();
+      cCtx.strokeStyle = '#d4c3aa'; cCtx.lineWidth = 2; cCtx.stroke();
       cCtx.restore();
     });
-
-    drawPhotoStickers(cCtx, false);
-    drawEditorialEventFooter(cCtx, false);
+    drawPhotoStickers(cCtx);
+    drawEditorialEventFooter(cCtx);
     cCtx.restore();
 
-    updateVisibleCanvas();
+    ctx.clearRect(0, 0, W, TOTAL_H);
+    ctx.drawImage(colorCanvas, 0, 0, W, TOTAL_H);
     hasStrip = true;
     btnSaveColor.disabled = false;
     btnPrintEpson.disabled = false;
     if (bleDevice && bleDevice.gatt.connected) btnPrint.disabled = false;
   }
 
-  function downloadColoredPNG() {
-    if (!hasStrip) return;
-    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-    const fileName = `purings-70th-receipt-${stamp}.png`;
-
-    colorCanvas.toBlob((blob) => {
-      if (!blob) {
-        log('Could not generate image.');
-        return;
-      }
-      triggerSingleBlobSave(blob, fileName);
-      log('Opened Save / Share for current receipt!');
-    }, 'image/png');
-  }
-
-  btnSaveColor.addEventListener('click', downloadColoredPNG);
-
-  tabDigital.addEventListener('click', () => {
-    previewMode = 'digital';
-    tabDigital.classList.add('active');
-    tabThermal.classList.remove('active');
-    updateVisibleCanvas();
-  });
-
-  tabThermal.addEventListener('click', () => {
-    previewMode = 'thermal';
-    tabThermal.classList.add('active');
-    tabDigital.classList.remove('active');
-    updateVisibleCanvas();
-  });
-
-  [
-    titleInput, subtitleInput, line1Input, line2Input, line3Input,
-    celebrantInput, milestoneInput, occasionInput, dateInput,
-    brightnessInput, contrastInput, ditherMode, digitalFilter, paperTint
-  ].forEach(el => {
-    el.addEventListener('input', () => {
-      brightVal.textContent = (brightnessInput.value >= 0 ? '+' : '') + brightnessInput.value;
-      contrastVal.textContent = contrastInput.value;
-      if (hasStrip) renderBothReceipts();
-      else drawPlaceholders();
-    });
-  });
-
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-
   function snapFrame() {
     flashEl.classList.add('active');
     setTimeout(() => flashEl.classList.remove('active'), 180);
-
-    const hdW = PHOTO_W * SCALE;
-    const hdH = PHOTO_H * SCALE;
-    const c = document.createElement('canvas');
-    c.width = hdW;
-    c.height = hdH;
-    const snapCtx = c.getContext('2d');
-
-    snapCtx.translate(hdW, 0);
-    snapCtx.scale(-1, 1);
-    const vw = video.videoWidth || 640;
-    const vh = video.videoHeight || 480;
-    const targetRatio = PHOTO_W / PHOTO_H;
-    const srcRatio = vw / vh;
+    const hdW = PHOTO_W * SCALE, hdH = PHOTO_H * SCALE;
+    const c = document.createElement('canvas'); c.width = hdW; c.height = hdH;
+    const sCtx = c.getContext('2d');
+    sCtx.translate(hdW, 0); sCtx.scale(-1, 1);
+    const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+    const targetRatio = PHOTO_W / PHOTO_H, srcRatio = vw / vh;
     let sx = 0, sy = 0, sw = vw, sh = vh;
-    if (srcRatio > targetRatio) {
-      sw = vh * targetRatio;
-      sx = (vw - sw) / 2;
-    } else {
-      sh = vw / targetRatio;
-      sy = (vh - sh) / 2;
-    }
-    snapCtx.drawImage(video, sx, sy, sw, sh, 0, 0, hdW, hdH);
+    if (srcRatio > targetRatio) { sw = vh * targetRatio; sx = (vw - sw) / 2; }
+    else { sh = vw / targetRatio; sy = (vh - sh) / 2; }
+    sCtx.drawImage(video, sx, sy, sw, sh, 0, 0, hdW, hdH);
     return c;
   }
 
   btnStart.addEventListener('click', async () => {
-    document.getElementById('settingsDrawer').removeAttribute('open');
     btnStart.disabled = true;
-    btnPrint.disabled = true;
-    btnPrintEpson.disabled = true;
-    btnSaveColor.disabled = true;
     capturedFrames = [];
-
     for (let shot = 1; shot <= 3; shot++) {
       log(`Pose for photo ${shot} of 3...`);
       countdownEl.classList.add('active');
@@ -1473,197 +804,95 @@
       await sleep(400);
     }
 
-    renderBothReceipts();
-    btnStart.disabled = false;
-
+    renderDigitalStrip();
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-    const fileName = `purings-70th-receipt-${stamp}.png`;
-    colorCanvas.toBlob(async (blob) => {
-      if (blob) {
-        await saveStripToHistory(blob, fileName);
-        if (autoSaveColor.checked) {
-          triggerSingleBlobSave(blob, fileName);
-        } else {
-          log('Saved to History! Ready to print on Epson or C19.');
-        }
-      }
-    }, 'image/png');
-
-    if (window.innerWidth <= 960) {
-      previewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-
-    if (autoPrintEpson.checked) {
-      printToEpson();
-    } else if (bleDevice && bleDevice.gatt.connected) {
-      await printToThermalPrinter();
-    }
+    const fileName = `purings-70th-receipt-${stamp}.jpg`;
+    const compressedDataUrl = colorCanvas.toDataURL('image/jpeg', 0.88);
+    await uploadAndRecordStrip(compressedDataUrl, fileName);
+    btnStart.disabled = false;
   });
 
-  // === Web Bluetooth LIOTOG C19 / Fun Print Driver ===
-  let bleDevice = null;
-  let charCtrl = null;
-  let charData = null;
-
+  // === LIOTOG C19 Web Bluetooth Driver (Host Only) ===
+  let bleDevice = null, charCtrl = null, charData = null;
   function crc8(bytes) {
     let crc = 0;
     for (const b of bytes) {
       crc ^= b;
-      for (let i = 0; i < 8; i++) {
-        crc = (crc & 0x80) ? ((crc << 1) ^ 0x07) & 0xff : (crc << 1) & 0xff;
-      }
+      for (let i = 0; i < 8; i++) crc = (crc & 0x80) ? ((crc << 1) ^ 0x07) & 0xff : (crc << 1) & 0xff;
     }
     return crc;
   }
-
-  function makePacket(prefixA, prefixB, cmd, payload) {
-    const len = payload.length;
-    const pkt = new Uint8Array(6 + len + 2);
-    pkt[0] = prefixA;
-    pkt[1] = prefixB;
-    pkt[2] = cmd;
-    pkt[3] = 0x00;
-    pkt[4] = len & 0xff;
-    pkt[5] = (len >> 8) & 0xff;
-    pkt.set(payload, 6);
-    pkt[6 + len] = crc8(payload);
-    pkt[7 + len] = 0xff;
+  function makePacket(a, b, cmd, payload) {
+    const len = payload.length, pkt = new Uint8Array(6 + len + 2);
+    pkt[0] = a; pkt[1] = b; pkt[2] = cmd; pkt[3] = 0x00; pkt[4] = len & 0xff; pkt[5] = (len >> 8) & 0xff;
+    pkt.set(payload, 6); pkt[6 + len] = crc8(payload); pkt[7 + len] = 0xff;
     return pkt;
   }
-
   btnConnect.addEventListener('click', async () => {
-    if (!navigator.bluetooth) {
-      alert('Web Bluetooth is only for the LIOTOG C19 thermal printer in Chrome. For your Epson L3250 or L3110, snap a photo and tap "Print Color on Epson (L3250 / L3110)".');
-      return;
-    }
+    if (!navigator.bluetooth) { alert('Use Google Chrome for C19 Bluetooth printing.'); return; }
     try {
-      log('Scanning for LIOTOG C19 printer...');
       bleDevice = await navigator.bluetooth.requestDevice({
         acceptAllDevices: true,
-        optionalServices: [
-          '0000ae30-0000-1000-8000-00805f9b34fb',
-          '0000af30-0000-1000-8000-00805f9b34fb'
-        ]
+        optionalServices: ['0000ae30-0000-1000-8000-00805f9b34fb', '0000af30-0000-1000-8000-00805f9b34fb']
       });
-
-      bleDevice.addEventListener('gattserverdisconnected', () => {
-        btDot.classList.remove('connected');
-        btStatus.textContent = 'C19 Off';
-        btnPrint.disabled = true;
-        log('C19 thermal printer disconnected.');
-      });
-
       const server = await bleDevice.gatt.connect();
       let service;
-      try {
-        service = await server.getPrimaryService('0000ae30-0000-1000-8000-00805f9b34fb');
-      } catch {
-        service = await server.getPrimaryService('0000af30-0000-1000-8000-00805f9b34fb');
-      }
-
+      try { service = await server.getPrimaryService('0000ae30-0000-1000-8000-00805f9b34fb'); }
+      catch { service = await server.getPrimaryService('0000af30-0000-1000-8000-00805f9b34fb'); }
       charCtrl = await service.getCharacteristic('0000ae01-0000-1000-8000-00805f9b34fb');
-      try {
-        charData = await service.getCharacteristic('0000ae03-0000-1000-8000-00805f9b34fb');
-      } catch {
-        charData = null;
-      }
-
-      btDot.classList.add('connected');
-      btStatus.textContent = `${bleDevice.name || 'C19 Connected'}`;
+      try { charData = await service.getCharacteristic('0000ae03-0000-1000-8000-00805f9b34fb'); } catch { charData = null; }
+      btDot.classList.add('connected'); btStatus.textContent = 'C19 Ready';
       if (hasStrip) btnPrint.disabled = false;
-      log('Connected to LIOTOG C19!');
-    } catch (err) {
-      log('Connection failed: ' + err.message);
-    }
+    } catch (err) { log('C19 error: ' + err.message); }
   });
 
-  function get1BitRows() {
-    const imgData = tCtx.getImageData(0, 0, W, TOTAL_H).data;
-    const rows = [];
-
-    for (let y = 0; y < TOTAL_H; y++) {
-      const rowBytes = new Uint8Array(W / 8);
-      for (let byteIdx = 0; byteIdx < 48; byteIdx++) {
-        let byteVal = 0;
-        for (let bit = 0; bit < 8; bit++) {
-          const x = byteIdx * 8 + bit;
-          const idx = (y * W + x) * 4;
-          const isBlack = imgData[idx] < 128;
-          if (isBlack) {
-            byteVal |= (1 << bit);
-          }
-        }
-        rowBytes[byteIdx] = byteVal;
-      }
-      rows.push(rowBytes);
-    }
-    return rows;
-  }
-
-  async function writeChunked(characteristic, data) {
-    const MTU = 180;
-    for (let offset = 0; offset < data.length; offset += MTU) {
-      const slice = data.slice(offset, offset + MTU);
-      if (characteristic.properties.writeWithoutResponse) {
-        await characteristic.writeValueWithoutResponse(slice);
-      } else {
-        await characteristic.writeValue(slice);
-      }
+  async function writeChunked(char, data) {
+    for (let o = 0; o < data.length; o += 180) {
+      const s = data.slice(o, o + 180);
+      if (char.properties.writeWithoutResponse) await char.writeValueWithoutResponse(s);
+      else await char.writeValue(s);
       await sleep(12);
     }
   }
 
   async function printToThermalPrinter() {
     if (!charCtrl) return;
-    btnPrint.disabled = true;
-    log('Printing B&W receipt on LIOTOG C19...');
-
-    try {
-      const rows = get1BitRows();
-      const lineCount = rows.length;
-
-      if (charData) {
-        await writeChunked(charCtrl, makePacket(0x22, 0x21, 0xa2, new Uint8Array([0x5d])));
-        await writeChunked(charCtrl, makePacket(0x22, 0x21, 0xa9, new Uint8Array([
-          lineCount & 0xff, (lineCount >> 8) & 0xff, 0x30, 0x00
-        ])));
-        await sleep(60);
-
-        const rawRaster = new Uint8Array(lineCount * 48);
-        rows.forEach((r, i) => rawRaster.set(r, i * 48));
-        await writeChunked(charData, rawRaster);
-        await sleep(100);
-
-        await writeChunked(charCtrl, makePacket(0x22, 0x21, 0xad, new Uint8Array([0x00])));
-      } else {
-        await writeChunked(charCtrl, makePacket(0x51, 0x78, 0xaf, new Uint8Array([0x40, 0x38])));
-        await writeChunked(charCtrl, makePacket(0x51, 0x78, 0xbe, new Uint8Array([0x00])));
-
-        for (let i = 0; i < rows.length; i++) {
-          await writeChunked(charCtrl, makePacket(0x51, 0x78, 0xa2, rows[i]));
-          if (i % 50 === 0) log(`Printing... ${Math.round((i / rows.length) * 100)}%`);
-        }
-        await writeChunked(charCtrl, makePacket(0x51, 0x78, 0xa1, new Uint8Array([0x40, 0x00])));
+    const imgData = tCtx.getImageData(0, 0, W, TOTAL_H).data;
+    const rows = [];
+    for (let y = 0; y < TOTAL_H; y++) {
+      const rowBytes = new Uint8Array(W / 8);
+      for (let b = 0; b < 48; b++) {
+        let v = 0;
+        for (let bit = 0; bit < 8; bit++) if (imgData[(y * W + b * 8 + bit) * 4] < 128) v |= (1 << bit);
+        rowBytes[b] = v;
       }
-
-      log('Done! Tear off your printed receipt.');
-    } catch (err) {
-      log('Print error: ' + err.message);
-    } finally {
-      btnPrint.disabled = false;
+      rows.push(rowBytes);
     }
+    const lineCount = rows.length;
+    if (charData) {
+      await writeChunked(charCtrl, makePacket(0x22, 0x21, 0xa2, new Uint8Array([0x5d])));
+      await writeChunked(charCtrl, makePacket(0x22, 0x21, 0xa9, new Uint8Array([lineCount & 0xff, (lineCount >> 8) & 0xff, 0x30, 0x00])));
+      await sleep(60);
+      const raw = new Uint8Array(lineCount * 48);
+      rows.forEach((r, i) => raw.set(r, i * 48));
+      await writeChunked(charData, raw);
+      await sleep(100);
+      await writeChunked(charCtrl, makePacket(0x22, 0x21, 0xad, new Uint8Array([0x00])));
+    } else {
+      await writeChunked(charCtrl, makePacket(0x51, 0x78, 0xaf, new Uint8Array([0x40, 0x38])));
+      await writeChunked(charCtrl, makePacket(0x51, 0x78, 0xbe, new Uint8Array([0x00])));
+      for (let i = 0; i < rows.length; i++) await writeChunked(charCtrl, makePacket(0x51, 0x78, 0xa2, rows[i]));
+      await writeChunked(charCtrl, makePacket(0x51, 0x78, 0xa1, new Uint8Array([0x40, 0x00])));
+    }
+    log('Printed on C19!');
   }
 
-  btnPrint.addEventListener('click', printToThermalPrinter);
+  btnPrint.addEventListener('click', () => printImageUrlOnC19(colorCanvas.toDataURL('image/jpeg', 0.92)));
+  btnSaveColor.addEventListener('click', () => {
+    const a = document.createElement('a'); a.href = colorCanvas.toDataURL('image/jpeg', 0.92);
+    a.download = `purings-70th-${Date.now()}.jpg`; a.click();
+  });
 
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => {
-      if (hasStrip) renderBothReceipts();
-      else drawPlaceholders();
-    });
-  }
-  drawPlaceholders();
-  renderHistoryGallery();
   initCamera();
 })();
 </script>
