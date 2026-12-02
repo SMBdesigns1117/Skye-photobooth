@@ -19,14 +19,17 @@
     body {
       margin: 0; background: var(--bg); color: var(--text);
       display: flex; flex-direction: column; align-items: center;
-      min-height: 100vh; padding: 20px;
+      min-height: 100vh; padding: 16px 24px;
     }
     header {
-      width: 100%; max-width: 1080px; display: flex; flex-wrap: wrap;
+      width: 100%; max-width: 1400px; display: flex; flex-wrap: wrap;
       justify-content: space-between; align-items: center; gap: 12px;
-      margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid #2b303c;
+      margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #2b303c;
     }
-    h1 { margin: 0; font-size: 1.3rem; letter-spacing: 0.5px; }
+    h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.5px; }
+    .header-actions {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
     .status-pill {
       display: inline-flex; align-items: center; gap: 8px;
       background: var(--panel); padding: 8px 14px; border-radius: 999px;
@@ -35,19 +38,25 @@
     .dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; }
     .dot.connected { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
 
+    /* Wide Camera Layout */
     main {
-      width: 100%; max-width: 1080px;
-      display: grid; grid-template-columns: 1fr 410px; gap: 24px;
+      width: 100%; max-width: 1400px;
+      display: grid; grid-template-columns: 1fr 370px; gap: 22px;
+      align-items: start;
     }
-    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
 
     .card {
-      background: var(--panel); border-radius: 16px; padding: 18px;
+      background: var(--panel); border-radius: 16px; padding: 16px;
       box-shadow: 0 10px 25px rgba(0,0,0,0.35);
     }
     .camera-wrap {
-      position: relative; width: 100%; aspect-ratio: 4 / 3;
+      position: relative; width: 100%; aspect-ratio: 16 / 10;
+      max-height: 74vh;
       background: #000; border-radius: 12px; overflow: hidden;
+    }
+    @media (max-width: 960px) {
+      .camera-wrap { aspect-ratio: 4 / 3; max-height: none; }
     }
     video {
       width: 100%; height: 100%; object-fit: cover;
@@ -55,7 +64,7 @@
     }
     .countdown-overlay {
       position: absolute; inset: 0; display: flex; align-items: center;
-      justify-content: center; font-size: 6rem; font-weight: 800;
+      justify-content: center; font-size: 6.5rem; font-weight: 800;
       color: #fff; text-shadow: 0 4px 20px rgba(0,0,0,0.8);
       pointer-events: none; opacity: 0; transition: opacity 0.15s;
     }
@@ -67,7 +76,7 @@
     .flash.active { opacity: 0.95; transition: none; }
 
     .controls {
-      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px;
+      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px;
       align-items: center;
     }
     button {
@@ -77,7 +86,7 @@
     }
     button:active { transform: scale(0.97); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: var(--accent); color: #fff; flex: 1; }
+    .btn-primary { background: var(--accent); color: #fff; flex: 1; font-size: 1.05rem; padding: 14px 20px; }
     .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
     .btn-secondary { background: #2c323f; color: #fff; }
     .btn-secondary:hover:not(:disabled) { background: #384050; }
@@ -85,10 +94,45 @@
     .btn-save { background: var(--blue); color: #fff; width: 100%; margin-top: 8px; }
     .btn-save:hover:not(:disabled) { background: #2563eb; }
 
+    /* Collapsible Settings Drawer */
+    details.settings-drawer {
+      margin-top: 12px;
+      background: #14171f;
+      border: 1px solid #2b303c;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    details.settings-drawer summary {
+      list-style: none;
+      padding: 11px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+    details.settings-drawer summary::-webkit-details-marker { display: none; }
+    details.settings-drawer summary::after {
+      content: '▼ Show';
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    details.settings-drawer[open] summary::after {
+      content: '▲ Hide';
+    }
+    details.settings-drawer[open] summary {
+      border-bottom: 1px solid #2b303c;
+    }
+
     .settings {
       display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
-      margin-top: 14px; font-size: 0.82rem; color: var(--muted);
+      padding: 14px; font-size: 0.82rem; color: var(--muted);
     }
+    @media (max-width: 540px) { .settings { grid-template-columns: 1fr; } }
     .settings label { display: flex; flex-direction: column; gap: 4px; }
     .settings label.full { grid-column: 1 / -1; }
     .checkbox-row {
@@ -96,7 +140,7 @@
       color: var(--text); cursor: pointer; padding-top: 4px;
     }
     input[type="text"], input[type="range"], select {
-      background: #111318; border: 1px solid #2f3542; color: #fff;
+      background: #1b1f27; border: 1px solid #2f3542; color: #fff;
       padding: 7px 10px; border-radius: 8px; font-size: 0.85rem;
     }
 
@@ -104,7 +148,7 @@
       display: flex; flex-direction: column; align-items: center;
     }
     .preview-tabs {
-      display: flex; gap: 6px; margin-bottom: 10px; width: 340px; max-width: 100%;
+      display: flex; gap: 6px; margin-bottom: 10px; width: 320px; max-width: 100%;
     }
     .tab-btn {
       flex: 1; padding: 7px 10px; font-size: 0.8rem; border-radius: 8px;
@@ -112,7 +156,7 @@
     }
     .tab-btn.active { background: #f3f4f6; color: #111318; }
     canvas#stripCanvas {
-      width: 340px; max-width: 100%;
+      width: 320px; max-width: 100%;
       height: auto; background: #fff; border-radius: 4px;
       box-shadow: 0 6px 18px rgba(0,0,0,0.5);
     }
@@ -126,14 +170,16 @@
 
 <header>
   <h1>🧾 LIOTOG C19 Receipt Photobooth</h1>
-  <div class="status-pill">
-    <span class="dot" id="btDot"></span>
-    <span id="btStatus">Printer Disconnected</span>
+  <div class="header-actions">
+    <div class="status-pill">
+      <span class="dot" id="btDot"></span>
+      <span id="btStatus">Printer Disconnected</span>
+    </div>
   </div>
 </header>
 
 <main>
-  <!-- Left: Camera & Receipt Customization -->
+  <!-- Left: Wide Camera & Collapsible Settings -->
   <section class="card">
     <div class="camera-wrap">
       <video id="video" autoplay playsinline muted></video>
@@ -146,65 +192,68 @@
       <button class="btn-primary" id="btnStart">2. Take 3-Photo Receipt</button>
     </div>
 
-    <div class="settings">
-      <label>
-        Dithering Style (Thermal Print)
-        <select id="ditherMode">
-          <option value="atkinson" selected>Atkinson Portrait (Clearest Faces)</option>
-          <option value="floyd">Floyd-Steinberg (Fine Grain)</option>
-          <option value="ordered">Halftone Grid (Newspaper Style)</option>
-        </select>
-      </label>
-      <label>
-        Colored Save Paper Tint
-        <select id="paperTint">
-          <option value="#f7f2e7" selected>Vintage Cream Receipt</option>
-          <option value="#ffffff">Crisp Pure White</option>
-          <option value="#fceef2">Soft Blush Pink</option>
-          <option value="#eef4fc">Pastel Sky Blue</option>
-        </select>
-      </label>
-      <label>
-        Face Brightness: <span id="brightVal">+15</span>
-        <input type="range" id="brightnessInput" min="-40" max="60" step="5" value="15" />
-      </label>
-      <label>
-        Contrast: <span id="contrastVal">0.95</span>
-        <input type="range" id="contrastInput" min="0.7" max="1.4" step="0.05" value="0.95" />
-      </label>
-      <label>
-        Receipt Title
-        <input type="text" id="titleInput" value="RECEIPT" maxlength="16" />
-      </label>
-      <label>
-        Subtitle
-        <input type="text" id="subtitleInput" value="great memories captured here" maxlength="34" />
-      </label>
-      <label class="full">
-        Line 1
-        <input type="text" id="line1Input" value="1 LITTLE MOMENT, BIG MEMORY" maxlength="32" />
-      </label>
-      <label class="full">
-        Line 2
-        <input type="text" id="line2Input" value="2 HEARTS BEATING AS 1" maxlength="32" />
-      </label>
-      <label class="full">
-        Line 3
-        <input type="text" id="line3Input" value="4 EVER WOULDN'T BE LONG ENOUGH" maxlength="32" />
-      </label>
-      <label>
-        Footer Greeting
-        <input type="text" id="greetingInput" value="Have A Nice Day:)" maxlength="22" />
-      </label>
-      <label>
-        Bottom Handle / Tag
-        <input type="text" id="handleInput" value="@reallygreatsite" maxlength="26" />
-      </label>
-      <label class="full checkbox-row">
-        <input type="checkbox" id="autoSaveColor" checked />
-        Open Save Popup / Download Colored PNG right after taking photos
-      </label>
-    </div>
+    <details class="settings-drawer" id="settingsDrawer">
+      <summary>⚙️ Settings (Text, Brightness, Paper Tint &amp; Auto-Save)</summary>
+      <div class="settings">
+        <label>
+          Dithering Style (Thermal Print)
+          <select id="ditherMode">
+            <option value="atkinson" selected>Atkinson Portrait (Clearest Faces)</option>
+            <option value="floyd">Floyd-Steinberg (Fine Grain)</option>
+            <option value="ordered">Halftone Grid (Newspaper Style)</option>
+          </select>
+        </label>
+        <label>
+          Colored Save Paper Tint
+          <select id="paperTint">
+            <option value="#f7f2e7" selected>Vintage Cream Receipt</option>
+            <option value="#ffffff">Crisp Pure White</option>
+            <option value="#fceef2">Soft Blush Pink</option>
+            <option value="#eef4fc">Pastel Sky Blue</option>
+          </select>
+        </label>
+        <label>
+          Face Brightness: <span id="brightVal">+15</span>
+          <input type="range" id="brightnessInput" min="-40" max="60" step="5" value="15" />
+        </label>
+        <label>
+          Contrast: <span id="contrastVal">0.95</span>
+          <input type="range" id="contrastInput" min="0.7" max="1.4" step="0.05" value="0.95" />
+        </label>
+        <label>
+          Receipt Title
+          <input type="text" id="titleInput" value="RECEIPT" maxlength="16" />
+        </label>
+        <label>
+          Subtitle
+          <input type="text" id="subtitleInput" value="great memories captured here" maxlength="34" />
+        </label>
+        <label class="full">
+          Line 1
+          <input type="text" id="line1Input" value="1 LITTLE MOMENT, BIG MEMORY" maxlength="32" />
+        </label>
+        <label class="full">
+          Line 2
+          <input type="text" id="line2Input" value="2 HEARTS BEATING AS 1" maxlength="32" />
+        </label>
+        <label class="full">
+          Line 3
+          <input type="text" id="line3Input" value="4 EVER WOULDN'T BE LONG ENOUGH" maxlength="32" />
+        </label>
+        <label>
+          Footer Greeting
+          <input type="text" id="greetingInput" value="Have A Nice Day:)" maxlength="22" />
+        </label>
+        <label>
+          Bottom Handle / Tag
+          <input type="text" id="handleInput" value="@reallygreatsite" maxlength="26" />
+        </label>
+        <label class="full checkbox-row">
+          <input type="checkbox" id="autoSaveColor" checked />
+          Open Save Popup / Download Colored PNG right after taking photos
+        </label>
+      </div>
+    </details>
   </section>
 
   <!-- Right: Receipt Strip Preview & Actions -->
@@ -599,63 +648,31 @@
     if (bleDevice && bleDevice.gatt.connected) btnPrint.disabled = false;
   }
 
-  // Mobile + Desktop Save with Visible Press-and-Hold Overlay & Direct Share
   function downloadColoredPNG() {
     if (!hasStrip) return;
-    const dataUrl = colorCanvas.toDataURL('image/png');
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
     const fileName = `receipt-photobooth-${stamp}.png`;
 
-    // 1. Direct browser download (Desktop & Android Chrome)
-    const link = document.createElement('a');
-    link.download = fileName;
-    link.href = dataUrl;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    // 2. Full-screen save overlay for iPhone Safari, Android & in-app browsers
-    let modal = document.getElementById('mobileSaveModal');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'mobileSaveModal';
-      modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px;';
-      modal.innerHTML = `
-        <div style="color:#fff;font-weight:700;font-size:0.95rem;text-align:center;max-width:340px;">
-          Press &amp; hold the receipt image below, then tap "Save Image" / "Download Image"
-        </div>
-        <img id="mobileSaveImg" style="max-height:70vh;max-width:90vw;border-radius:6px;background:#fff;" />
-        <div style="display:flex;gap:10px;">
-          <button id="mobileShareBtn" style="padding:10px 18px;border:none;border-radius:8px;background:#3b82f6;color:#fff;font-weight:700;cursor:pointer;">Share / Save</button>
-          <button id="mobileCloseBtn" style="padding:10px 18px;border:none;border-radius:8px;background:#374151;color:#fff;font-weight:700;cursor:pointer;">Close</button>
-        </div>
-      `;
-      document.body.appendChild(modal);
-      document.getElementById('mobileCloseBtn').onclick = () => { modal.style.display = 'none'; };
-    }
-
-    const imgEl = document.getElementById('mobileSaveImg');
-    imgEl.src = dataUrl;
-    modal.style.display = 'flex';
-
-    document.getElementById('mobileShareBtn').onclick = async () => {
-      try {
-        const res = await fetch(dataUrl);
-        const blob = await res.blob();
-        const file = new File([blob], fileName, { type: 'image/png' });
-        if (navigator.share) {
-          await navigator.share({ files: [file], title: 'Receipt Photobooth' });
-        } else {
-          alert('Press and hold the image above to save it to your phone.');
-        }
-      } catch (e) {
-        if (e.name !== 'AbortError') {
-          alert('Press and hold the image above to save it to your phone.');
-        }
+    colorCanvas.toBlob((blob) => {
+      if (!blob) {
+        log('Could not generate image.');
+        return;
       }
-    };
+      const blobUrl = URL.createObjectURL(blob);
 
-    log('Tap Share/Save or press & hold the image to save.');
+      const link = document.createElement('a');
+      link.download = fileName;
+      link.href = blobUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      const win = window.open(blobUrl, '_blank');
+      if (!win) {
+        window.location.href = blobUrl;
+      }
+      log('Opened receipt image—press & hold or tap Share to save.');
+    }, 'image/png');
   }
 
   btnSaveColor.addEventListener('click', downloadColoredPNG);
@@ -716,6 +733,8 @@
   }
 
   btnStart.addEventListener('click', async () => {
+    // Auto-collapse settings when snapping so camera view is unobstructed
+    document.getElementById('settingsDrawer').removeAttribute('open');
     btnStart.disabled = true;
     btnPrint.disabled = true;
     btnSaveColor.disabled = true;
