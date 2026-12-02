@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Puring's 70th Birthday Receipt Photobooth</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #111318;
+      --panel: #1b1f27;
+      --accent: #d4af37;
+      --accent-hover: #e5c158;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --ok: #10b981;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      display: flex; flex-direction: column; align-items: center;
+      min-height: 100vh; padding: 16px 24px;
+    }
+    header {
+      width: 100%; max-width: 1400px; display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center; gap: 12px;
+      margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #2b303c;
+    }
+    h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.5px; }
+    .header-actions {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--panel); padding: 8px 14px; border-radius: 999px;
+      font-size: 0.85rem; color: var(--muted);
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; }
+    .dot.connected { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+
+    /* Wide Camera Layout */
+    main {
+      width: 100%; max-width: 1400px;
+      display: grid; grid-template-columns: 1fr 370px; gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel); border-radius: 16px; padding: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+    }
+    .camera-wrap {
+      position: relative; width: 100%; aspect-ratio: 16 / 10;
+      max-height: 74vh;
+      background: #000; border-radius: 12px; overflow: hidden;
+    }
+    @media (max-width: 960px) {
+      .camera-wrap { aspect-ratio: 4 / 3; max-height: none; }
+    }
+    video {
+      width: 100%; height: 100%; object-fit: cover;
+      transform: scaleX(-1);
+    }
+    .countdown-overlay {
+      position: absolute; inset: 0; display: flex; align-items: center;
+      justify-content: center; font-size: 6.5rem; font-weight: 800;
+      color: #fff; text-shadow: 0 4px 20px rgba(0,0,0,0.8);
+      pointer-events: none; opacity: 0; transition: opacity 0.15s;
+    }
+    .countdown-overlay.active { opacity: 1; }
+    .flash {
+      position: absolute; inset: 0; background: #fff; opacity: 0;
+      pointer-events: none; transition: opacity 0.25s ease-out;
+    }
+    .flash.active { opacity: 0.95; transition: none; }
+
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px;
+      align-items: center;
+    }
+    button {
+      border: none; border-radius: 10px; padding: 12px 18px;
+      font-size: 0.95rem; font-weight: 600; cursor: pointer;
+      transition: transform 0.08s, background 0.15s;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #111318; flex: 1; font-size: 1.05rem; font-weight: 800; padding: 14px 20px; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-secondary { background: #2c323f; color: #fff; }
+    .btn-secondary:hover:not(:disabled) { background: #384050; }
+    .btn-print { background: var(--ok); color: #06281e; width: 100%; margin-top: 12px; }
+    .btn-save { background: var(--blue); color: #fff; width: 100%; margin-top: 8px; }
+    .btn-save:hover:not(:disabled) { background: #2563eb; }
+
+    /* Collapsible Settings Drawer */
+    details.settings-drawer {
+      margin-top: 12px;
+      background: #14171f;
+      border: 1px solid #2b303c;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    details.settings-drawer summary {
+      list-style: none;
+      padding: 11px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+    details.settings-drawer summary::-webkit-details-marker { display: none; }
+    details.settings-drawer summary::after {
+      content: '▼ Show';
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    details.settings-drawer[open] summary::after {
+      content: '▲ Hide';
+    }
+    details.settings-drawer[open] summary {
+      border-bottom: 1px solid #2b303c;
+    }
+
+    .settings {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      padding: 14px; font-size: 0.82rem; color: var(--muted);
+    }
+    @media (max-width: 540px) { .settings { grid-template-columns: 1fr; } }
+    .settings label { display: flex; flex-direction: column; gap: 4px; }
+    .settings label.full { grid-column: 1 / -1; }
+    .checkbox-row {
+      flex-direction: row !important; align-items: center; gap: 8px !important;
+      color: var(--text); cursor: pointer; padding-top: 4px;
+    }
+    input[type="text"], input[type="range"], select {
+      background: #1b1f27; border: 1px solid #2f3542; color: #fff;
+      padding: 7px 10px; border-radius: 8px; font-size: 0.85rem;
+    }
+
+    .strip-preview-wrap {
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .preview-tabs {
+      display: flex; gap: 6px; margin-bottom: 10px; width: 320px; max-width: 100%;
+    }
+    .tab-btn {
+      flex: 1; padding: 7px 10px; font-size: 0.8rem; border-radius: 8px;
+      background: #2c323f; color: var(--muted);
+    }
+    .tab-btn.active { background: #f3f4f6; color: #111318; }
+    canvas#stripCanvas {
+      width: 320px; max-width: 100%;
+      height: auto; background: #1d3124; border-radius: 4px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+    }
+    #log {
+      margin-top: 12px; font-size: 0.8rem; color: var(--muted);
+      text-align: center; min-height: 1.2em;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🧾 Puring's 70th Birthday Photobooth</h1>
+  <div class="header-actions">
+    <div class="status-pill">
+      <span class="dot" id="btDot"></span>
+      <span id="btStatus">Printer Disconnected</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Left: Wide Camera & Collapsible Settings -->
+  <section class="card">
+    <div class="camera-wrap">
+      <video id="video" autoplay playsinline muted></video>
+      <div class="countdown-overlay" id="countdown">3</div>
+      <div class="flash" id="flash"></div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-secondary" id="btnConnect">1. Connect C19 Printer</button>
+      <button class="btn-primary" id="btnStart">2. Take 3-Photo Receipt</button>
+    </div>
+
+    <details class="settings-drawer" id="settingsDrawer">
+      <summary>⚙️ Settings (Event Text, Theme, Brightness &amp; Auto-Save)</summary>
+      <div class="settings">
+        <label>
+          Digital Strip Theme
+          <select id="paperTint">
+            <option value="#1d3124" selected>Emerald Green &amp; Gold (Event Theme)</option>
+            <option value="#141824">Midnight Navy &amp; Gold</option>
+            <option value="#2c161d">Burgundy Velvet &amp; Gold</option>
+            <option value="#171717">Classic Charcoal &amp; Gold</option>
+          </select>
+        </label>
+        <label>
+          Digital Photo Filter
+          <select id="digitalFilter">
+            <option value="color" selected>Full Natural Color</option>
+            <option value="bw">Classic B&amp;W (Matches Reference)</option>
+          </select>
+        </label>
+        <label>
+          Dithering Style (Thermal Print)
+          <select id="ditherMode">
+            <option value="atkinson" selected>Atkinson Portrait (Clearest Faces)</option>
+            <option value="floyd">Floyd-Steinberg (Fine Grain)</option>
+            <option value="ordered">Halftone Grid (Newspaper Style)</option>
+          </select>
+        </label>
+        <label>
+          Face Brightness: <span id="brightVal">+15</span>
+          <input type="range" id="brightnessInput" min="-40" max="60" step="5" value="15" />
+        </label>
+        <label>
+          Contrast: <span id="contrastVal">0.95</span>
+          <input type="range" id="contrastInput" min="0.7" max="1.4" step="0.05" value="0.95" />
+        </label>
+        <label>
+          Receipt Title
+          <input type="text" id="titleInput" value="RECEIPT" maxlength="16" />
+        </label>
+        <label class="full">
+          Subtitle
+          <input type="text" id="subtitleInput" value="great memories captured here" maxlength="34" />
+        </label>
+        <label class="full">
+          Line 1
+          <input type="text" id="line1Input" value="1 LITTLE MOMENT, BIG MEMORY" maxlength="32" />
+        </label>
+        <label class="full">
+          Line 2
+          <input type="text" id="line2Input" value="2 HEARTS BEATING AS 1" maxlength="32" />
+        </label>
+        <label class="full">
+          Line 3
+          <input type="text" id="line3Input" value="4 EVER WOULDN'T BE LONG ENOUGH" maxlength="32" />
+        </label>
+        <label>
+          Celebrant Name (Footer)
+          <input type="text" id="celebrantInput" value="PURING’S" maxlength="16" />
+        </label>
+        <label>
+          Milestone Number &amp; Suffix (e.g. 70|th)
+          <input type="text" id="milestoneInput" value="70|th" maxlength="10" />
+        </label>
+        <label>
+          Script Occasion Word
+          <input type="text" id="occasionInput" value="Birthday" maxlength="18" />
+        </label>
+        <label>
+          Event Date
+          <input type="text" id="dateInput" value="12.05.2026" maxlength="16" />
+        </label>
+        <label class="full checkbox-row">
+          <input type="checkbox" id="autoSaveColor" checked />
+          Open Save Tab / Download Digital PNG right after taking photos
+        </label>
+      </div>
+    </details>
+  </section>
+
+  <!-- Right: Receipt Strip Preview & Actions -->
+  <aside class="card strip-preview-wrap">
+    <div class="preview-tabs">
+      <button class="tab-btn active" id="tabDigital">Event Strip View</button>
+      <button class="tab-btn" id="tabThermal">Thermal Print B&amp;W</button>
+    </div>
+    <canvas id="stripCanvas" width="384" height="1290"></canvas>
+    <button class="btn-print" id="btnPrint" disabled>🖨️ Print on LIOTOG C19</button>
+    <button class="btn-save" id="btnSaveColor" disabled>💾 Save Event Strip (PNG)</button>
+    <div id="log">Ready. Allow camera access &amp; connect printer.</div>
+  </aside>
+</main>
+
+<script>
+(() => {
+  const video = document.getElementById('video');
+  const stripCanvas = document.getElementById('stripCanvas');
+  const ctx = stripCanvas.getContext('2d', { willReadFrequently: true });
+  const countdownEl = document.getElementById('countdown');
+  const flashEl = document.getElementById('flash');
+  const btnConnect = document.getElementById('btnConnect');
+  const btnStart = document.getElementById('btnStart');
+  const btnPrint = document.getElementById('btnPrint');
+  const btnSaveColor = document.getElementById('btnSaveColor');
+  const tabDigital = document.getElementById('tabDigital');
+  const tabThermal = document.getElementById('tabThermal');
+  const btDot = document.getElementById('btDot');
+  const btStatus = document.getElementById('btStatus');
+  const logEl = document.getElementById('log');
+
+  const ditherMode = document.getElementById('ditherMode');
+  const digitalFilter = document.getElementById('digitalFilter');
+  const paperTint = document.getElementById('paperTint');
+  const brightnessInput = document.getElementById('brightnessInput');
+  const contrastInput = document.getElementById('contrastInput');
+  const brightVal = document.getElementById('brightVal');
+  const contrastVal = document.getElementById('contrastVal');
+  const autoSaveColor = document.getElementById('autoSaveColor');
+
+  const titleInput = document.getElementById('titleInput');
+  const subtitleInput = document.getElementById('subtitleInput');
+  const line1Input = document.getElementById('line1Input');
+  const line2Input = document.getElementById('line2Input');
+  const line3Input = document.getElementById('line3Input');
+  const celebrantInput = document.getElementById('celebrantInput');
+  const milestoneInput = document.getElementById('milestoneInput');
+  const occasionInput = document.getElementById('occasionInput');
+  const dateInput = document.getElementById('dateInput');
+
+  const W = 384;
+  const HEADER_H = 215;
+  const PHOTO_X = 32;
+  const PHOTO_W = 320;
+  const PHOTO_H = 258;
+  const PHOTO_GAP = 16;
+  const CORNER_RADIUS = 16;
+  const FOOTER_H = 240;
+  const TOTAL_H = HEADER_H + (3 * PHOTO_H) + (2 * PHOTO_GAP) + FOOTER_H;
+
+  stripCanvas.height = TOTAL_H;
+
+  const thermalCanvas = document.createElement('canvas');
+  thermalCanvas.width = W;
+  thermalCanvas.height = TOTAL_H;
+  const tCtx = thermalCanvas.getContext('2d', { willReadFrequently: true });
+
+  const SCALE = 2;
+  const colorCanvas = document.createElement('canvas');
+  colorCanvas.width = W * SCALE;
+  colorCanvas.height = TOTAL_H * SCALE;
+  const cCtx = colorCanvas.getContext('2d');
+
+  let capturedFrames = [];
+  let hasStrip = false;
+  let previewMode = 'digital';
+
+  function log(msg) { logEl.textContent = msg; }
+
+  async function initCamera() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 960 }, facingMode: 'user' },
+        audio: false
+      });
+      video.srcObject = stream;
+    } catch (err) {
+      log('Camera error: ' + err.message);
+    }
+  }
+
+  function roundRectPath(context, x, y, width, height, radius) {
+    context.beginPath();
+    context.moveTo(x + radius, y);
+    context.lineTo(x + width - radius, y);
+    context.quadraticCurveTo(x + width, y, x + width, y + radius);
+    context.lineTo(x + width, y + height - radius);
+    context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+    context.lineTo(x + radius, y + height);
+    context.quadraticCurveTo(x, y + height, x, y + height - radius);
+    context.lineTo(x, y + radius);
+    context.quadraticCurveTo(x, y, x + radius, y);
+    context.closePath();
+  }
+
+  function drawDottedLine(targetCtx, y, color) {
+    targetCtx.fillStyle = color;
+    for (let x = 22; x <= W - 24; x += 6) {
+      targetCtx.fillRect(x, y, 3, 2);
+    }
+  }
+
+  function drawReceiptHeader(targetCtx, fgColor) {
+    targetCtx.fillStyle = fgColor;
+    targetCtx.textAlign = 'center';
+
+    targetCtx.font = '900 44px "Montserrat", "Arial Black", Impact, sans-serif';
+    targetCtx.fillText(titleInput.value.toUpperCase(), W / 2, 56);
+
+    targetCtx.font = 'bold 12.5px "Courier New", monospace';
+    targetCtx.fillText(subtitleInput.value, W / 2, 76);
+
+    drawDottedLine(targetCtx, 94, fgColor);
+    targetCtx.font = 'bold 12.5px "Courier New", monospace';
+    targetCtx.fillText('No.  Item Unit    price    Qty.  Price', W / 2, 111);
+    drawDottedLine(targetCtx, 119, fgColor);
+
+    targetCtx.textAlign = 'left';
+    targetCtx.font = '14px "Courier New", monospace';
+    targetCtx.fillText(line1Input.value, 32, 145);
+    targetCtx.fillText(line2Input.value, 32, 167);
+    targetCtx.fillText(line3Input.value, 32, 189);
+  }
+
+  function seededRand(seed) {
+    const x = Math.sin(seed * 91.3458) * 47453.5453;
+    return x - Math.floor(x);
+  }
+
+  function drawDigitalEventFooter(targetCtx) {
+    const photo3Bottom = HEADER_H + (3 * PHOTO_H) + (2 * PHOTO_GAP);
+    const leftCenter = 142;
+
+    const confettiColors = ['#f6d365', '#d4af37', '#fff2b2', '#b8860b'];
+    for (let i = 0; i < 65; i++) {
+      const cx = 8 + seededRand(i + 1) * 290;
+      const cy = photo3Bottom + 70 + seededRand(i + 101) * 162;
+      const cw = 3 + seededRand(i + 201) * 5;
+      const ch = 2 + seededRand(i + 301) * 3;
+      const rot = seededRand(i + 401) * Math.PI;
+      targetCtx.save();
+      targetCtx.translate(cx, cy);
+      targetCtx.rotate(rot);
+      targetCtx.fillStyle = confettiColors[i % confettiColors.length];
+      targetCtx.fillRect(-cw / 2, -ch / 2, cw, ch);
+      targetCtx.restore();
+    }
+
+    const celebText = celebrantInput.value.toUpperCase();
+    targetCtx.textAlign = 'center';
+    targetCtx.font = '900 28px "Montserrat", "Arial Black", sans-serif';
+    targetCtx.fillStyle = '#c59b27';
+    targetCtx.fillText(celebText, leftCenter + 2, photo3Bottom + 44);
+    targetCtx.fillStyle = '#ffffff';
+    targetCtx.fillText(celebText, leftCenter, photo3Bottom + 42);
+
+    const [numStr, sufStr = ''] = milestoneInput.value.split('|');
+    const numY = photo3Bottom + 132;
+    targetCtx.save();
+    targetCtx.textAlign = 'center';
+    targetCtx.font = '900 94px "Montserrat", "Arial Black", sans-serif';
+
+    targetCtx.fillStyle = '#7c580c';
+    targetCtx.fillText(numStr, leftCenter - 10, numY + 4);
+
+    const goldGrad = targetCtx.createLinearGradient(0, numY - 75, 0, numY + 10);
+    goldGrad.addColorStop(0, '#fff3b0');
+    goldGrad.addColorStop(0.35, '#e6b83a');
+    goldGrad.addColorStop(0.65, '#b88314');
+    goldGrad.addColorStop(1, '#f7d774');
+    targetCtx.fillStyle = goldGrad;
+    targetCtx.fillText(numStr, leftCenter - 12, numY);
+
+    for (let s = 0; s < 55; s++) {
+      const gx = (leftCenter - 78) + seededRand(s + 500) * 130;
+      const gy = (numY - 68) + seededRand(s + 600) * 68;
+      targetCtx.fillStyle = s % 2 === 0 ? '#ffffff' : '#ffe066';
+      targetCtx.fillRect(gx, gy, 2, 2);
+    }
+
+    const flares = [
+      { x: leftCenter - 55, y: numY - 58, r: 9 },
+      { x: leftCenter - 46, y: numY - 8, r: 10 },
+      { x: leftCenter + 22, y: numY - 22, r: 11 }
+    ];
+    flares.forEach(f => {
+      targetCtx.save();
+      targetCtx.translate(f.x, f.y);
+      const glow = targetCtx.createRadialGradient(0, 0, 0, 0, 0, f.r);
+      glow.addColorStop(0, 'rgba(255,255,255,1)');
+      glow.addColorStop(0.4, 'rgba(255,235,140,0.8)');
+      glow.addColorStop(1, 'rgba(255,215,0,0)');
+      targetCtx.fillStyle = glow;
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, f.r, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.fillStyle = '#ffffff';
+      targetCtx.fillRect(-f.r, -0.8, f.r * 2, 1.6);
+      targetCtx.fillRect(-0.8, -f.r, 1.6, f.r * 2);
+      targetCtx.restore();
+    });
+
+    if (sufStr) {
+      targetCtx.font = 'italic 34px "Great Vibes", Georgia, cursive';
+      targetCtx.fillStyle = '#f8e192';
+      targetCtx.textAlign = 'left';
+      targetCtx.fillText(sufStr, leftCenter + 44, numY - 36);
+    }
+    targetCtx.restore();
+
+    targetCtx.save();
+    targetCtx.textAlign = 'center';
+    targetCtx.font = '56px "Great Vibes", "Brush Script MT", cursive';
+    targetCtx.fillStyle = 'rgba(0,0,0,0.45)';
+    targetCtx.fillText(occasionInput.value, leftCenter + 14, photo3Bottom + 168);
+    targetCtx.fillStyle = '#fff9e6';
+    targetCtx.fillText(occasionInput.value, leftCenter + 12, photo3Bottom + 166);
+    targetCtx.restore();
+
+    const balloons = [
+      { x: 325, y: photo3Bottom - 36, rx: 32, ry: 39, rot: 0.12, type: 'confetti' },
+      { x: 280, y: photo3Bottom + 24, rx: 33, ry: 41, rot: -0.14, type: 'gold' },
+      { x: 344, y: photo3Bottom + 66, rx: 31, ry: 38, rot: 0.16, type: 'confetti' },
+      { x: 274, y: photo3Bottom + 126, rx: 32, ry: 39, rot: -0.1, type: 'confetti' },
+      { x: 350, y: photo3Bottom + 152, rx: 29, ry: 36, rot: 0.14, type: 'gold' }
+    ];
+
+    balloons.forEach((b, idx) => {
+      targetCtx.save();
+      targetCtx.strokeStyle = '#d4af37';
+      targetCtx.lineWidth = 1.2;
+      targetCtx.beginPath();
+      const startX = b.x - Math.sin(b.rot) * b.ry;
+      const startY = b.y + Math.cos(b.rot) * b.ry;
+      targetCtx.moveTo(startX, startY);
+      targetCtx.bezierCurveTo(
+        startX + (idx % 2 === 0 ? -8 : 8), startY + 35,
+        312 + (idx - 2) * 5, TOTAL_H - 35,
+        315 + (idx - 2) * 6, TOTAL_H
+      );
+      targetCtx.stroke();
+      targetCtx.restore();
+    });
+
+    balloons.forEach((b, idx) => {
+      targetCtx.save();
+      targetCtx.translate(b.x, b.y);
+      targetCtx.rotate(b.rot);
+
+      if (b.type === 'gold') {
+        const grad = targetCtx.createRadialGradient(-b.rx * 0.35, -b.ry * 0.35, 3, 0, 0, b.ry * 1.15);
+        grad.addColorStop(0, '#fff9cc');
+        grad.addColorStop(0.28, '#f5cc47');
+        grad.addColorStop(0.75, '#b88214');
+        grad.addColorStop(1, '#6e4905');
+        targetCtx.fillStyle = grad;
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, 0, b.rx, b.ry, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+      } else {
+        targetCtx.fillStyle = 'rgba(255, 248, 220, 0.14)';
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, 0, b.rx, b.ry, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        targetCtx.strokeStyle = 'rgba(245, 208, 97, 0.55)';
+        targetCtx.lineWidth = 1.2;
+        targetCtx.stroke();
+
+        targetCtx.save();
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, 0, b.rx - 2, b.ry - 2, 0, 0, Math.PI * 2);
+        targetCtx.clip();
+        for (let d = 0; d < 42; d++) {
+          const dx = (seededRand(idx * 100 + d + 1) * 2 - 1) * b.rx;
+          const dy = (seededRand(idx * 100 + d + 51) * 2 - 1) * b.ry;
+          targetCtx.fillStyle = d % 2 === 0 ? '#f7d463' : '#cfa027';
+          targetCtx.beginPath();
+          targetCtx.arc(dx, dy, 2.2, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+        targetCtx.restore();
+
+        targetCtx.fillStyle = 'rgba(255,255,255,0.35)';
+        targetCtx.beginPath();
+        targetCtx.ellipse(-b.rx * 0.38, -b.ry * 0.32, 5, 11, -0.35, 0, Math.PI * 2);
+        targetCtx.fill();
+      }
+
+      targetCtx.fillStyle = '#c59624';
+      targetCtx.beginPath();
+      targetCtx.moveTo(-4, b.ry);
+      targetCtx.lineTo(4, b.ry);
+      targetCtx.lineTo(0, b.ry + 6);
+      targetCtx.closePath();
+      targetCtx.fill();
+
+      targetCtx.restore();
+    });
+
+    targetCtx.fillStyle = '#ffffff';
+    targetCtx.textAlign = 'center';
+    targetCtx.font = 'bold 14px "Courier New", monospace';
+    targetCtx.fillText(dateInput.value, W / 2, TOTAL_H - 16);
+  }
+
+  function drawThermalEventFooter(targetCtx) {
+    const photo3Bottom = HEADER_H + (3 * PHOTO_H) + (2 * PHOTO_GAP);
+    const leftCenter = 152;
+    const [numStr, sufStr = ''] = milestoneInput.value.split('|');
+
+    targetCtx.fillStyle = '#000000';
+    targetCtx.textAlign = 'center';
+
+    targetCtx.font = '900 26px "Montserrat", "Arial Black", sans-serif';
+    targetCtx.fillText(celebrantInput.value.toUpperCase(), leftCenter, photo3Bottom + 44);
+
+    targetCtx.font = '900 84px "Montserrat", "Arial Black", sans-serif';
+    targetCtx.fillText(numStr, leftCenter - 10, photo3Bottom + 124);
+
+    if (sufStr) {
+      targetCtx.font = 'italic bold 28px Georgia, serif';
+      targetCtx.textAlign = 'left';
+      targetCtx.fillText(sufStr, leftCenter + 40, photo3Bottom + 92);
+    }
+
+    targetCtx.textAlign = 'center';
+    targetCtx.font = 'italic bold 44px "Great Vibes", Georgia, cursive';
+    targetCtx.fillText(occasionInput.value, leftCenter + 8, photo3Bottom + 162);
+
+    const tBalloons = [
+      { x: 325, y: photo3Bottom + 36, rx: 24, ry: 30 },
+      { x: 288, y: photo3Bottom + 86, rx: 24, ry: 30 },
+      { x: 340, y: photo3Bottom + 116, rx: 23, ry: 29 }
+    ];
+    tBalloons.forEach(b => {
+      targetCtx.strokeStyle = '#000000';
+      targetCtx.lineWidth = 2.5;
+      targetCtx.beginPath();
+      targetCtx.ellipse(b.x, b.y, b.rx, b.ry, 0, 0, Math.PI * 2);
+      targetCtx.stroke();
+
+      targetCtx.beginPath();
+      targetCtx.moveTo(b.x, b.y + b.ry);
+      targetCtx.lineTo(315, TOTAL_H - 32);
+      targetCtx.stroke();
+    });
+
+    targetCtx.font = 'bold 15px "Courier New", monospace';
+    targetCtx.fillText(`*** ${dateInput.value} ***`, W / 2, TOTAL_H - 16);
+  }
+
+  function updateVisibleCanvas() {
+    ctx.clearRect(0, 0, W, TOTAL_H);
+    if (previewMode === 'digital') {
+      ctx.drawImage(colorCanvas, 0, 0, W, TOTAL_H);
+    } else {
+      ctx.drawImage(thermalCanvas, 0, 0, W, TOTAL_H);
+    }
+  }
+
+  function drawPlaceholders() {
+    tCtx.fillStyle = '#ffffff';
+    tCtx.fillRect(0, 0, W, TOTAL_H);
+    drawReceiptHeader(tCtx, '#000000');
+    for (let i = 0; i < 3; i++) {
+      const y = HEADER_H + i * (PHOTO_H + PHOTO_GAP);
+      tCtx.save();
+      roundRectPath(tCtx, PHOTO_X, y, PHOTO_W, PHOTO_H, CORNER_RADIUS);
+      tCtx.strokeStyle = '#000000';
+      tCtx.lineWidth = 3;
+      tCtx.stroke();
+      tCtx.font = 'bold 18px "Courier New", monospace';
+      tCtx.textAlign = 'center';
+      tCtx.fillStyle = '#000000';
+      tCtx.fillText(`[ PHOTO ${i + 1} ]`, W / 2, y + PHOTO_H / 2);
+      tCtx.restore();
+    }
+    drawThermalEventFooter(tCtx);
+
+    const bg = paperTint.value;
+    cCtx.save();
+    cCtx.scale(SCALE, SCALE);
+    cCtx.fillStyle = bg;
+    cCtx.fillRect(0, 0, W, TOTAL_H);
+    drawReceiptHeader(cCtx, '#ffffff');
+    for (let i = 0; i < 3; i++) {
+      const y = HEADER_H + i * (PHOTO_H + PHOTO_GAP);
+      cCtx.save();
+      roundRectPath(cCtx, PHOTO_X, y, PHOTO_W, PHOTO_H, CORNER_RADIUS);
+      cCtx.fillStyle = 'rgba(255,255,255,0.08)';
+      cCtx.fill();
+      cCtx.strokeStyle = '#111914';
+      cCtx.lineWidth = 3;
+      cCtx.stroke();
+      cCtx.font = 'bold 18px "Courier New", monospace';
+      cCtx.textAlign = 'center';
+      cCtx.fillStyle = '#ffffff';
+      cCtx.fillText(`[ PHOTO ${i + 1} ]`, W / 2, y + PHOTO_H / 2);
+      cCtx.restore();
+    }
+    drawDigitalEventFooter(cCtx);
+    cCtx.restore();
+
+    updateVisibleCanvas();
+  }
+
+  function prepareGrayscale(imgData, brightness, contrast) {
+    const data = imgData.data;
+    const raw = new Float32Array(PHOTO_W * PHOTO_H);
+
+    for (let i = 0; i < raw.length; i++) {
+      const r = data[i * 4];
+      const g = data[i * 4 + 1];
+      const b = data[i * 4 + 2];
+      let lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      lum = Math.pow(Math.max(0, Math.min(1, lum)), 0.85) * 255;
+      lum = (lum - 128) * contrast + 128 + brightness;
+      raw[i] = Math.max(0, Math.min(255, lum));
+    }
+
+    const out = new Float32Array(raw);
+    for (let y = 1; y < PHOTO_H - 1; y++) {
+      for (let x = 1; x < PHOTO_W - 1; x++) {
+        const i = y * PHOTO_W + x;
+        const blur = (
+          raw[i - PHOTO_W - 1] + raw[i - PHOTO_W] + raw[i - PHOTO_W + 1] +
+          raw[i - 1] + raw[i] + raw[i + 1] +
+          raw[i + PHOTO_W - 1] + raw[i + PHOTO_W] + raw[i + PHOTO_W + 1]
+        ) / 9;
+        const sharpened = raw[i] + 0.45 * (raw[i] - blur);
+        out[i] = Math.max(0, Math.min(255, sharpened));
+      }
+    }
+    return out;
+  }
+
+  function renderBothReceipts() {
+    const brightness = parseFloat(brightnessInput.value);
+    const contrast = parseFloat(contrastInput.value);
+    const mode = ditherMode.value;
+    const bg = paperTint.value;
+    const isDigitalBW = digitalFilter.value === 'bw';
+
+    // A. Thermal 1-bit B&W
+    tCtx.fillStyle = '#ffffff';
+    tCtx.fillRect(0, 0, W, TOTAL_H);
+    drawReceiptHeader(tCtx, '#000000');
+
+    const bayer4 = [
+      [ 15, 135,  45, 165],
+      [195,  75, 225, 105],
+      [ 60, 180,  30, 150],
+      [240, 120, 210,  90]
+    ];
+
+    capturedFrames.forEach((frameCanvas, idx) => {
+      const destY = HEADER_H + idx * (PHOTO_H + PHOTO_GAP);
+
+      const tempC = document.createElement('canvas');
+      tempC.width = PHOTO_W;
+      tempC.height = PHOTO_H;
+      const tmpCtx = tempC.getContext('2d');
+      tmpCtx.drawImage(frameCanvas, 0, 0, PHOTO_W, PHOTO_H);
+
+      const imgData = tmpCtx.getImageData(0, 0, PHOTO_W, PHOTO_H);
+      const data = imgData.data;
+      const gray = prepareGrayscale(imgData, brightness, contrast);
+
+      if (mode === 'atkinson') {
+        for (let y = 0; y < PHOTO_H; y++) {
+          for (let x = 0; x < PHOTO_W; x++) {
+            const i = y * PHOTO_W + x;
+            const oldPixel = gray[i];
+            const newPixel = oldPixel < 128 ? 0 : 255;
+            const err = (oldPixel - newPixel) / 8;
+            gray[i] = newPixel;
+
+            if (x + 1 < PHOTO_W) gray[i + 1] += err;
+            if (x + 2 < PHOTO_W) gray[i + 2] += err;
+            if (y + 1 < PHOTO_H) {
+              if (x > 0) gray[i + PHOTO_W - 1] += err;
+              gray[i + PHOTO_W] += err;
+              if (x + 1 < PHOTO_W) gray[i + PHOTO_W + 1] += err;
+            }
+            if (y + 2 < PHOTO_H) gray[i + 2 * PHOTO_W] += err;
+          }
+        }
+      } else if (mode === 'floyd') {
+        for (let y = 0; y < PHOTO_H; y++) {
+          for (let x = 0; x < PHOTO_W; x++) {
+            const i = y * PHOTO_W + x;
+            const oldPixel = gray[i];
+            const newPixel = oldPixel < 128 ? 0 : 255;
+            const err = oldPixel - newPixel;
+            gray[i] = newPixel;
+
+            if (x + 1 < PHOTO_W) gray[i + 1] += err * 7 / 16;
+            if (y + 1 < PHOTO_H) {
+              if (x > 0) gray[i + PHOTO_W - 1] += err * 3 / 16;
+              gray[i + PHOTO_W] += err * 5 / 16;
+              if (x + 1 < PHOTO_W) gray[i + PHOTO_W + 1] += err * 1 / 16;
+            }
+          }
+        }
+      } else {
+        for (let y = 0; y < PHOTO_H; y++) {
+          for (let x = 0; x < PHOTO_W; x++) {
+            const i = y * PHOTO_W + x;
+            gray[i] = gray[i] < bayer4[y % 4][x % 4] ? 0 : 255;
+          }
+        }
+      }
+
+      for (let i = 0; i < gray.length; i++) {
+        const v = gray[i];
+        data[i * 4] = v;
+        data[i * 4 + 1] = v;
+        data[i * 4 + 2] = v;
+        data[i * 4 + 3] = 255;
+      }
+      tmpCtx.putImageData(imgData, 0, 0);
+
+      tCtx.save();
+      roundRectPath(tCtx, PHOTO_X, destY, PHOTO_W, PHOTO_H, CORNER_RADIUS);
+      tCtx.clip();
+      tCtx.drawImage(tempC, PHOTO_X, destY);
+      tCtx.restore();
+
+      tCtx.save();
+      roundRectPath(tCtx, PHOTO_X, destY, PHOTO_W, PHOTO_H, CORNER_RADIUS);
+      tCtx.strokeStyle = '#000000';
+      tCtx.lineWidth = 3;
+      tCtx.stroke();
+      tCtx.restore();
+    });
+    drawThermalEventFooter(tCtx);
+
+    // B. Digital Event Strip (Full Natural Color Photos by default + Emerald & Gold Frame)
+    cCtx.save();
+    cCtx.scale(SCALE, SCALE);
+    cCtx.fillStyle = bg;
+    cCtx.fillRect(0, 0, W, TOTAL_H);
+    drawReceiptHeader(cCtx, '#ffffff');
+
+    capturedFrames.forEach((frameCanvas, idx) => {
+      const destY = HEADER_H + idx * (PHOTO_H + PHOTO_GAP);
+      cCtx.save();
+      roundRectPath(cCtx, PHOTO_X, destY, PHOTO_W, PHOTO_H, CORNER_RADIUS);
+      cCtx.clip();
+      if (isDigitalBW) {
+        cCtx.filter = 'grayscale(100%) contrast(108%) brightness(103%)';
+      }
+      cCtx.drawImage(frameCanvas, PHOTO_X, destY, PHOTO_W, PHOTO_H);
+      cCtx.filter = 'none';
+      cCtx.restore();
+
+      cCtx.save();
+      roundRectPath(cCtx, PHOTO_X, destY, PHOTO_W, PHOTO_H, CORNER_RADIUS);
+      cCtx.strokeStyle = '#111914';
+      cCtx.lineWidth = 3;
+      cCtx.stroke();
+      cCtx.restore();
+    });
+
+    drawDigitalEventFooter(cCtx);
+    cCtx.restore();
+
+    updateVisibleCanvas();
+    hasStrip = true;
+    btnSaveColor.disabled = false;
+    if (bleDevice && bleDevice.gatt.connected) btnPrint.disabled = false;
+  }
+
+  function downloadColoredPNG() {
+    if (!hasStrip) return;
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const fileName = `purings-70th-receipt-${stamp}.png`;
+
+    colorCanvas.toBlob((blob) => {
+      if (!blob) {
+        log('Could not generate image.');
+        return;
+      }
+      const blobUrl = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      link.download = fileName;
+      link.href = blobUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      const win = window.open(blobUrl, '_blank');
+      if (!win) {
+        window.location.href = blobUrl;
+      }
+      log('Opened receipt image—press & hold or tap Share to save.');
+    }, 'image/png');
+  }
+
+  btnSaveColor.addEventListener('click', downloadColoredPNG);
+
+  tabDigital.addEventListener('click', () => {
+    previewMode = 'digital';
+    tabDigital.classList.add('active');
+    tabThermal.classList.remove('active');
+    updateVisibleCanvas();
+  });
+
+  tabThermal.addEventListener('click', () => {
+    previewMode = 'thermal';
+    tabThermal.classList.add('active');
+    tabDigital.classList.remove('active');
+    updateVisibleCanvas();
+  });
+
+  [
+    titleInput, subtitleInput, line1Input, line2Input, line3Input,
+    celebrantInput, milestoneInput, occasionInput, dateInput,
+    brightnessInput, contrastInput, ditherMode, digitalFilter, paperTint
+  ].forEach(el => {
+    el.addEventListener('input', () => {
+      brightVal.textContent = (brightnessInput.value >= 0 ? '+' : '') + brightnessInput.value;
+      contrastVal.textContent = contrastInput.value;
+      if (hasStrip) renderBothReceipts();
+      else drawPlaceholders();
+    });
+  });
+
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+  function snapFrame() {
+    flashEl.classList.add('active');
+    setTimeout(() => flashEl.classList.remove('active'), 180);
+
+    const hdW = PHOTO_W * SCALE;
+    const hdH = PHOTO_H * SCALE;
+    const c = document.createElement('canvas');
+    c.width = hdW;
+    c.height = hdH;
+    const snapCtx = c.getContext('2d');
+
+    snapCtx.translate(hdW, 0);
+    snapCtx.scale(-1, 1);
+    const vw = video.videoWidth || 640;
+    const vh = video.videoHeight || 480;
+    const targetRatio = PHOTO_W / PHOTO_H;
+    const srcRatio = vw / vh;
+    let sx = 0, sy = 0, sw = vw, sh = vh;
+    if (srcRatio > targetRatio) {
+      sw = vh * targetRatio;
+      sx = (vw - sw) / 2;
+    } else {
+      sh = vw / targetRatio;
+      sy = (vh - sh) / 2;
+    }
+    snapCtx.drawImage(video, sx, sy, sw, sh, 0, 0, hdW, hdH);
+    return c;
+  }
+
+  btnStart.addEventListener('click', async () => {
+    document.getElementById('settingsDrawer').removeAttribute('open');
+    btnStart.disabled = true;
+    btnPrint.disabled = true;
+    btnSaveColor.disabled = true;
+    capturedFrames = [];
+
+    for (let shot = 1; shot <= 3; shot++) {
+      log(`Pose for photo ${shot} of 3...`);
+      countdownEl.classList.add('active');
+      for (let sec = 3; sec >= 1; sec--) {
+        countdownEl.textContent = sec;
+        await sleep(900);
+      }
+      countdownEl.textContent = '📸';
+      capturedFrames.push(snapFrame());
+      await sleep(350);
+      countdownEl.classList.remove('active');
+      await sleep(400);
+    }
+
+    renderBothReceipts();
+    btnStart.disabled = false;
+
+    if (autoSaveColor.checked) {
+      downloadColoredPNG();
+    } else {
+      log('Receipt ready! Tap Save Event Strip or Print.');
+    }
+
+    if (bleDevice && bleDevice.gatt.connected) {
+      await printToThermalPrinter();
+    }
+  });
+
+  // === Web Bluetooth LIOTOG C19 / Fun Print Driver ===
+  let bleDevice = null;
+  let charCtrl = null;
+  let charData = null;
+
+  function crc8(bytes) {
+    let crc = 0;
+    for (const b of bytes) {
+      crc ^= b;
+      for (let i = 0; i < 8; i++) {
+        crc = (crc & 0x80) ? ((crc << 1) ^ 0x07) & 0xff : (crc << 1) & 0xff;
+      }
+    }
+    return crc;
+  }
+
+  function makePacket(prefixA, prefixB, cmd, payload) {
+    const len = payload.length;
+    const pkt = new Uint8Array(6 + len + 2);
+    pkt[0] = prefixA;
+    pkt[1] = prefixB;
+    pkt[2] = cmd;
+    pkt[3] = 0x00;
+    pkt[4] = len & 0xff;
+    pkt[5] = (len >> 8) & 0xff;
+    pkt.set(payload, 6);
+    pkt[6 + len] = crc8(payload);
+    pkt[7 + len] = 0xff;
+    return pkt;
+  }
+
+  btnConnect.addEventListener('click', async () => {
+    if (!navigator.bluetooth) {
+      alert('Web Bluetooth is not supported in this browser. Use Google Chrome or Microsoft Edge.');
+      return;
+    }
+    try {
+      log('Scanning for LIOTOG C19 printer...');
+      bleDevice = await navigator.bluetooth.requestDevice({
+        acceptAllDevices: true,
+        optionalServices: [
+          '0000ae30-0000-1000-8000-00805f9b34fb',
+          '0000af30-0000-1000-8000-00805f9b34fb'
+        ]
+      });
+
+      bleDevice.addEventListener('gattserverdisconnected', () => {
+        btDot.classList.remove('connected');
+        btStatus.textContent = 'Printer Disconnected';
+        btnPrint.disabled = true;
+        log('Printer disconnected.');
+      });
+
+      const server = await bleDevice.gatt.connect();
+      let service;
+      try {
+        service = await server.getPrimaryService('0000ae30-0000-1000-8000-00805f9b34fb');
+      } catch {
+        service = await server.getPrimaryService('0000af30-0000-1000-8000-00805f9b34fb');
+      }
+
+      charCtrl = await service.getCharacteristic('0000ae01-0000-1000-8000-00805f9b34fb');
+      try {
+        charData = await service.getCharacteristic('0000ae03-0000-1000-8000-00805f9b34fb');
+      } catch {
+        charData = null;
+      }
+
+      btDot.classList.add('connected');
+      btStatus.textContent = `Connected: ${bleDevice.name || 'LIOTOG C19'}`;
+      if (hasStrip) btnPrint.disabled = false;
+      log('Connected to LIOTOG C19!');
+    } catch (err) {
+      log('Connection failed: ' + err.message);
+    }
+  });
+
+  function get1BitRows() {
+    const imgData = tCtx.getImageData(0, 0, W, TOTAL_H).data;
+    const rows = [];
+
+    for (let y = 0; y < TOTAL_H; y++) {
+      const rowBytes = new Uint8Array(W / 8);
+      for (let byteIdx = 0; byteIdx < 48; byteIdx++) {
+        let byteVal = 0;
+        for (let bit = 0; bit < 8; bit++) {
+          const x = byteIdx * 8 + bit;
+          const idx = (y * W + x) * 4;
+          const isBlack = imgData[idx] < 128;
+          if (isBlack) {
+            byteVal |= (1 << bit);
+          }
+        }
+        rowBytes[byteIdx] = byteVal;
+      }
+      rows.push(rowBytes);
+    }
+    return rows;
+  }
+
+  async function writeChunked(characteristic, data) {
+    const MTU = 180;
+    for (let offset = 0; offset < data.length; offset += MTU) {
+      const slice = data.slice(offset, offset + MTU);
+      if (characteristic.properties.writeWithoutResponse) {
+        await characteristic.writeValueWithoutResponse(slice);
+      } else {
+        await characteristic.writeValue(slice);
+      }
+      await sleep(12);
+    }
+  }
+
+  async function printToThermalPrinter() {
+    if (!charCtrl) return;
+    btnPrint.disabled = true;
+    log('Printing B&W receipt on LIOTOG C19...');
+
+    try {
+      const rows = get1BitRows();
+      const lineCount = rows.length;
+
+      if (charData) {
+        await writeChunked(charCtrl, makePacket(0x22, 0x21, 0xa2, new Uint8Array([0x5d])));
+        await writeChunked(charCtrl, makePacket(0x22, 0x21, 0xa9, new Uint8Array([
+          lineCount & 0xff, (lineCount >> 8) & 0xff, 0x30, 0x00
+        ])));
+        await sleep(60);
+
+        const rawRaster = new Uint8Array(lineCount * 48);
+        rows.forEach((r, i) => rawRaster.set(r, i * 48));
+        await writeChunked(charData, rawRaster);
+        await sleep(100);
+
+        await writeChunked(charCtrl, makePacket(0x22, 0x21, 0xad, new Uint8Array([0x00])));
+      } else {
+        await writeChunked(charCtrl, makePacket(0x51, 0x78, 0xaf, new Uint8Array([0x40, 0x38])));
+        await writeChunked(charCtrl, makePacket(0x51, 0x78, 0xbe, new Uint8Array([0x00])));
+
+        for (let i = 0; i < rows.length; i++) {
+          await writeChunked(charCtrl, makePacket(0x51, 0x78, 0xa2, rows[i]));
+          if (i % 50 === 0) log(`Printing... ${Math.round((i / rows.length) * 100)}%`);
+        }
+        await writeChunked(charCtrl, makePacket(0x51, 0x78, 0xa1, new Uint8Array([0x40, 0x00])));
+      }
+
+      log('Done! Tear off your printed receipt.');
+    } catch (err) {
+      log('Print error: ' + err.message);
+    } finally {
+      btnPrint.disabled = false;
+    }
+  }
+
+  btnPrint.addEventListener('click', printToThermalPrinter);
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      if (hasStrip) renderBothReceipts();
+      else drawPlaceholders();
+    });
+  }
+  drawPlaceholders();
+  initCamera();
+})();
+</script>
+</body>
+</html>
