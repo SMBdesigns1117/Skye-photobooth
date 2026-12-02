@@ -6,19 +6,18 @@
   <title>Puring's 70th Birthday Receipt Photobooth</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cormorant+Garamond:wght@600;700&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
       --bg: #111318;
       --panel: #1b1f27;
-      --accent: #d4af37;
-      --accent-hover: #e5c158;
+      --accent: #d4a373;
+      --accent-hover: #e2b587;
       --text: #f3f4f6;
       --muted: #9ca3af;
       --ok: #10b981;
       --blue: #3b82f6;
-      --danger: #ef4444;
     }
     * {
       box-sizing: border-box;
@@ -218,7 +217,6 @@
       }
     }
 
-    /* Collapsible Drawers (Settings & History) */
     details.drawer {
       margin-top: 12px;
       background: #14171f;
@@ -291,7 +289,6 @@
       accent-color: var(--accent);
     }
 
-    /* History Gallery Grid & Bulk Actions */
     .history-body {
       padding: 14px;
       display: flex;
@@ -342,7 +339,7 @@
       aspect-ratio: 384 / 1290;
       object-fit: cover;
       border-radius: 6px;
-      background: #1d3124;
+      background: #f6f6f4;
       cursor: pointer;
     }
     .hist-meta {
@@ -367,7 +364,6 @@
     .hist-btn-save { background: #2c3547; color: #fff; }
     .hist-btn-del { background: #332226; color: #fca5a5; flex: 0 0 32px !important; }
 
-    /* Strip Preview Section */
     .strip-preview-wrap {
       display: flex;
       flex-direction: column;
@@ -393,7 +389,7 @@
     canvas#stripCanvas {
       width: min(320px, 82vw);
       height: auto;
-      background: #1d3124;
+      background: #f6f6f4;
       border-radius: 6px;
       box-shadow: 0 6px 18px rgba(0,0,0,0.5);
     }
@@ -421,7 +417,6 @@
 </header>
 
 <main>
-  <!-- Left / Top: Responsive Camera, History & Collapsible Settings -->
   <section class="card">
     <div class="camera-wrap">
       <video id="video" autoplay playsinline muted></video>
@@ -434,7 +429,6 @@
       <button class="btn-primary" id="btnStart">📸 Take 3-Photo Receipt</button>
     </div>
 
-    <!-- Saved Photo History & Bulk Export Drawer -->
     <details class="drawer" id="historyDrawer">
       <summary>🗂️ Photo History &amp; Bulk Save (<span id="historyCountDrawer">0</span> saved)</summary>
       <div class="history-body">
@@ -449,24 +443,23 @@
       </div>
     </details>
 
-    <!-- Settings Drawer -->
     <details class="drawer" id="settingsDrawer">
       <summary>⚙️ Settings (Event Text, Theme &amp; Auto-Save)</summary>
       <div class="settings">
         <label>
-          Digital Strip Theme
+          Checkerboard Border Tint
           <select id="paperTint">
-            <option value="#1d3124" selected>Emerald Green &amp; Gold (Event Theme)</option>
-            <option value="#141824">Midnight Navy &amp; Gold</option>
-            <option value="#2c161d">Burgundy Velvet &amp; Gold</option>
-            <option value="#171717">Classic Charcoal &amp; Gold</option>
+            <option value="#bcc7c1" selected>Sage Checkerboard &amp; Speckled Paper</option>
+            <option value="#d6c7b8">Warm Sand Checkerboard</option>
+            <option value="#d4bfc4">Dusty Rose Checkerboard</option>
+            <option value="#c4c9d4">Soft Slate Checkerboard</option>
           </select>
         </label>
         <label>
           Digital Photo Filter
           <select id="digitalFilter">
             <option value="color" selected>Full Natural Color</option>
-            <option value="bw">Classic B&amp;W (Matches Reference)</option>
+            <option value="bw">Classic B&amp;W</option>
           </select>
         </label>
         <label>
@@ -510,12 +503,12 @@
           <input type="text" id="celebrantInput" value="PURING’S" maxlength="16" />
         </label>
         <label>
-          Milestone Number &amp; Suffix (e.g. 70|th)
-          <input type="text" id="milestoneInput" value="70|th" maxlength="10" />
+          Milestone Number &amp; Script (e.g. 70|seventy)
+          <input type="text" id="milestoneInput" value="70|seventy" maxlength="18" />
         </label>
         <label>
-          Script Occasion Word
-          <input type="text" id="occasionInput" value="Birthday" maxlength="18" />
+          Occasion Label
+          <input type="text" id="occasionInput" value="BIRTHDAY" maxlength="18" />
         </label>
         <label>
           Event Date
@@ -529,7 +522,6 @@
     </details>
   </section>
 
-  <!-- Right / Bottom: Receipt Strip Preview & Actions -->
   <aside class="card strip-preview-wrap" id="previewSection">
     <div class="preview-tabs">
       <button class="tab-btn active" id="tabDigital">Event Strip View</button>
@@ -589,13 +581,13 @@
   const dateInput = document.getElementById('dateInput');
 
   const W = 384;
-  const HEADER_H = 215;
-  const PHOTO_X = 32;
-  const PHOTO_W = 320;
-  const PHOTO_H = 258;
-  const PHOTO_GAP = 16;
-  const CORNER_RADIUS = 16;
-  const FOOTER_H = 240;
+  const HEADER_H = 225;
+  const PHOTO_X = 64;
+  const PHOTO_W = 256;
+  const PHOTO_H = 238;
+  const PHOTO_GAP = 20;
+  const CORNER_RADIUS = 12;
+  const FOOTER_H = 290;
   const TOTAL_H = HEADER_H + (3 * PHOTO_H) + (2 * PHOTO_GAP) + FOOTER_H;
 
   stripCanvas.height = TOTAL_H;
@@ -757,7 +749,6 @@
 
   btnClearHistory.addEventListener('click', clearAllHistoryStrips);
 
-  // Bulk Share / Save All to Phone Gallery
   btnBulkShare.addEventListener('click', async () => {
     const items = await getAllHistoryStrips();
     if (!items.length) return;
@@ -779,11 +770,9 @@
         if (err.name === 'AbortError') return;
       }
     }
-    // Fallback if browser limits multi-file share: download ZIP
     btnBulkZip.click();
   });
 
-  // Bulk ZIP Download
   btnBulkZip.addEventListener('click', async () => {
     const items = await getAllHistoryStrips();
     if (!items.length) return;
@@ -847,10 +836,48 @@
     context.closePath();
   }
 
+  function seededRand(seed) {
+    const x = Math.sin(seed * 91.3458) * 47453.5453;
+    return x - Math.floor(x);
+  }
+
+  // Background: Off-white speckled receipt paper + 3-column checkerboard edges
+  function drawCheckeredSpeckledPaper(targetCtx, checkColor) {
+    targetCtx.fillStyle = '#f6f6f4';
+    targetCtx.fillRect(0, 0, W, TOTAL_H);
+
+    // 3-column checkerboard strips on left and right margins
+    const sq = 13.5;
+    const cols = 3;
+    const rows = Math.ceil(TOTAL_H / sq);
+    targetCtx.fillStyle = checkColor;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if ((r + c) % 2 === 0) {
+          // Left border
+          targetCtx.fillRect(c * sq, r * sq, sq, sq);
+          // Right border
+          targetCtx.fillRect(W - (cols * sq) + (c * sq), r * sq, sq, sq);
+        }
+      }
+    }
+
+    // Subtle vintage paper speckles across the strip
+    for (let i = 0; i < 480; i++) {
+      const sx = seededRand(i + 11) * W;
+      const sy = seededRand(i + 517) * TOTAL_H;
+      const sr = 0.6 + seededRand(i + 911) * 1.1;
+      targetCtx.fillStyle = i % 3 === 0 ? 'rgba(65, 72, 68, 0.22)' : 'rgba(130, 134, 130, 0.16)';
+      targetCtx.beginPath();
+      targetCtx.arc(sx, sy, sr, 0, Math.PI * 2);
+      targetCtx.fill();
+    }
+  }
+
   function drawDottedLine(targetCtx, y, color) {
     targetCtx.fillStyle = color;
-    for (let x = 22; x <= W - 24; x += 6) {
-      targetCtx.fillRect(x, y, 3, 2);
+    for (let x = 50; x <= W - 52; x += 6) {
+      targetCtx.fillRect(x, y, 3, 2.2);
     }
   }
 
@@ -858,250 +885,187 @@
     targetCtx.fillStyle = fgColor;
     targetCtx.textAlign = 'center';
 
-    targetCtx.font = '900 44px "Montserrat", "Arial Black", Impact, sans-serif';
-    targetCtx.fillText(titleInput.value.toUpperCase(), W / 2, 56);
+    targetCtx.font = '900 40px "Montserrat", "Arial Black", Impact, sans-serif';
+    targetCtx.fillText(titleInput.value.toUpperCase(), W / 2, 58);
 
-    targetCtx.font = 'bold 12.5px "Courier New", monospace';
-    targetCtx.fillText(subtitleInput.value, W / 2, 76);
+    targetCtx.font = 'bold 11.5px "Courier New", monospace';
+    targetCtx.fillText(subtitleInput.value, W / 2, 78);
 
-    drawDottedLine(targetCtx, 94, fgColor);
-    targetCtx.font = 'bold 12.5px "Courier New", monospace';
-    targetCtx.fillText('No.  Item Unit    price    Qty.  Price', W / 2, 111);
-    drawDottedLine(targetCtx, 119, fgColor);
+    drawDottedLine(targetCtx, 96, fgColor);
+    targetCtx.font = 'bold 11px "Courier New", monospace';
+    targetCtx.fillText('No.  Item Unit   price   Qty.  Price', W / 2, 112);
+    drawDottedLine(targetCtx, 120, fgColor);
 
     targetCtx.textAlign = 'left';
-    targetCtx.font = '14px "Courier New", monospace';
-    targetCtx.fillText(line1Input.value, 32, 145);
-    targetCtx.fillText(line2Input.value, 32, 167);
-    targetCtx.fillText(line3Input.value, 32, 189);
+    targetCtx.font = '12.5px "Courier New", monospace';
+    targetCtx.fillText(line1Input.value, 64, 146);
+    targetCtx.fillText(line2Input.value, 64, 168);
+    targetCtx.fillText(line3Input.value, 64, 190);
   }
 
-  function seededRand(seed) {
-    const x = Math.sin(seed * 91.3458) * 47453.5453;
-    return x - Math.floor(x);
-  }
+  // Decorative vector stickers overlapping the 3 photo frames (matches reference)
+  function drawPhotoStickers(targetCtx, isThermal) {
+    const p1Y = HEADER_H;
+    const p2Y = HEADER_H + (PHOTO_H + PHOTO_GAP);
+    const p3Y = HEADER_H + 2 * (PHOTO_H + PHOTO_GAP);
 
-  function drawDigitalEventFooter(targetCtx) {
-    const photo3Bottom = HEADER_H + (3 * PHOTO_H) + (2 * PHOTO_GAP);
-    const leftCenter = 142;
-
-    const confettiColors = ['#f6d365', '#d4af37', '#fff2b2', '#b8860b'];
-    for (let i = 0; i < 65; i++) {
-      const cx = 8 + seededRand(i + 1) * 290;
-      const cy = photo3Bottom + 70 + seededRand(i + 101) * 162;
-      const cw = 3 + seededRand(i + 201) * 5;
-      const ch = 2 + seededRand(i + 301) * 3;
-      const rot = seededRand(i + 401) * Math.PI;
-      targetCtx.save();
-      targetCtx.translate(cx, cy);
-      targetCtx.rotate(rot);
-      targetCtx.fillStyle = confettiColors[i % confettiColors.length];
-      targetCtx.fillRect(-cw / 2, -ch / 2, cw, ch);
-      targetCtx.restore();
-    }
-
-    const celebText = celebrantInput.value.toUpperCase();
-    targetCtx.textAlign = 'center';
-    targetCtx.font = '900 28px "Montserrat", "Arial Black", sans-serif';
-    targetCtx.fillStyle = '#c59b27';
-    targetCtx.fillText(celebText, leftCenter + 2, photo3Bottom + 44);
-    targetCtx.fillStyle = '#ffffff';
-    targetCtx.fillText(celebText, leftCenter, photo3Bottom + 42);
-
-    const [numStr, sufStr = ''] = milestoneInput.value.split('|');
-    const numY = photo3Bottom + 132;
+    // 1. Top-left 8-point starburst asterisk on Photo 1
     targetCtx.save();
-    targetCtx.textAlign = 'center';
-    targetCtx.font = '900 94px "Montserrat", "Arial Black", sans-serif';
-
-    targetCtx.fillStyle = '#7c580c';
-    targetCtx.fillText(numStr, leftCenter - 10, numY + 4);
-
-    const goldGrad = targetCtx.createLinearGradient(0, numY - 75, 0, numY + 10);
-    goldGrad.addColorStop(0, '#fff3b0');
-    goldGrad.addColorStop(0.35, '#e6b83a');
-    goldGrad.addColorStop(0.65, '#b88314');
-    goldGrad.addColorStop(1, '#f7d774');
-    targetCtx.fillStyle = goldGrad;
-    targetCtx.fillText(numStr, leftCenter - 12, numY);
-
-    for (let s = 0; s < 55; s++) {
-      const gx = (leftCenter - 78) + seededRand(s + 500) * 130;
-      const gy = (numY - 68) + seededRand(s + 600) * 68;
-      targetCtx.fillStyle = s % 2 === 0 ? '#ffffff' : '#ffe066';
-      targetCtx.fillRect(gx, gy, 2, 2);
-    }
-
-    const flares = [
-      { x: leftCenter - 55, y: numY - 58, r: 9 },
-      { x: leftCenter - 46, y: numY - 8, r: 10 },
-      { x: leftCenter + 22, y: numY - 22, r: 11 }
-    ];
-    flares.forEach(f => {
+    targetCtx.translate(PHOTO_X + 8, p1Y + 8);
+    targetCtx.strokeStyle = isThermal ? '#000000' : '#4a0404';
+    targetCtx.lineWidth = 4.5;
+    targetCtx.lineCap = 'butt';
+    for (let a = 0; a < 4; a++) {
       targetCtx.save();
-      targetCtx.translate(f.x, f.y);
-      const glow = targetCtx.createRadialGradient(0, 0, 0, 0, 0, f.r);
-      glow.addColorStop(0, 'rgba(255,255,255,1)');
-      glow.addColorStop(0.4, 'rgba(255,235,140,0.8)');
-      glow.addColorStop(1, 'rgba(255,215,0,0)');
-      targetCtx.fillStyle = glow;
+      targetCtx.rotate((a * Math.PI) / 4);
       targetCtx.beginPath();
-      targetCtx.arc(0, 0, f.r, 0, Math.PI * 2);
-      targetCtx.fill();
-      targetCtx.fillStyle = '#ffffff';
-      targetCtx.fillRect(-f.r, -0.8, f.r * 2, 1.6);
-      targetCtx.fillRect(-0.8, -f.r, 1.6, f.r * 2);
-      targetCtx.restore();
-    });
-
-    if (sufStr) {
-      targetCtx.font = 'italic 34px "Great Vibes", Georgia, cursive';
-      targetCtx.fillStyle = '#f8e192';
-      targetCtx.textAlign = 'left';
-      targetCtx.fillText(sufStr, leftCenter + 44, numY - 36);
-    }
-    targetCtx.restore();
-
-    targetCtx.save();
-    targetCtx.textAlign = 'center';
-    targetCtx.font = '56px "Great Vibes", "Brush Script MT", cursive';
-    targetCtx.fillStyle = 'rgba(0,0,0,0.45)';
-    targetCtx.fillText(occasionInput.value, leftCenter + 14, photo3Bottom + 168);
-    targetCtx.fillStyle = '#fff9e6';
-    targetCtx.fillText(occasionInput.value, leftCenter + 12, photo3Bottom + 166);
-    targetCtx.restore();
-
-    const balloons = [
-      { x: 325, y: photo3Bottom - 36, rx: 32, ry: 39, rot: 0.12, type: 'confetti' },
-      { x: 280, y: photo3Bottom + 24, rx: 33, ry: 41, rot: -0.14, type: 'gold' },
-      { x: 344, y: photo3Bottom + 66, rx: 31, ry: 38, rot: 0.16, type: 'confetti' },
-      { x: 274, y: photo3Bottom + 126, rx: 32, ry: 39, rot: -0.1, type: 'confetti' },
-      { x: 350, y: photo3Bottom + 152, rx: 29, ry: 36, rot: 0.14, type: 'gold' }
-    ];
-
-    balloons.forEach((b, idx) => {
-      targetCtx.save();
-      targetCtx.strokeStyle = '#d4af37';
-      targetCtx.lineWidth = 1.2;
-      targetCtx.beginPath();
-      const startX = b.x - Math.sin(b.rot) * b.ry;
-      const startY = b.y + Math.cos(b.rot) * b.ry;
-      targetCtx.moveTo(startX, startY);
-      targetCtx.bezierCurveTo(
-        startX + (idx % 2 === 0 ? -8 : 8), startY + 35,
-        312 + (idx - 2) * 5, TOTAL_H - 35,
-        315 + (idx - 2) * 6, TOTAL_H
-      );
+      targetCtx.moveTo(-26, 0);
+      targetCtx.lineTo(26, 0);
       targetCtx.stroke();
       targetCtx.restore();
-    });
-
-    balloons.forEach((b, idx) => {
-      targetCtx.save();
-      targetCtx.translate(b.x, b.y);
-      targetCtx.rotate(b.rot);
-
-      if (b.type === 'gold') {
-        const grad = targetCtx.createRadialGradient(-b.rx * 0.35, -b.ry * 0.35, 3, 0, 0, b.ry * 1.15);
-        grad.addColorStop(0, '#fff9cc');
-        grad.addColorStop(0.28, '#f5cc47');
-        grad.addColorStop(0.75, '#b88214');
-        grad.addColorStop(1, '#6e4905');
-        targetCtx.fillStyle = grad;
-        targetCtx.beginPath();
-        targetCtx.ellipse(0, 0, b.rx, b.ry, 0, 0, Math.PI * 2);
-        targetCtx.fill();
-      } else {
-        targetCtx.fillStyle = 'rgba(255, 248, 220, 0.14)';
-        targetCtx.beginPath();
-        targetCtx.ellipse(0, 0, b.rx, b.ry, 0, 0, Math.PI * 2);
-        targetCtx.fill();
-
-        targetCtx.strokeStyle = 'rgba(245, 208, 97, 0.55)';
-        targetCtx.lineWidth = 1.2;
-        targetCtx.stroke();
-
+    }
+    if (!isThermal) {
+      targetCtx.strokeStyle = '#7f1d1d';
+      targetCtx.lineWidth = 1.5;
+      for (let a = 0; a < 4; a++) {
         targetCtx.save();
+        targetCtx.rotate((a * Math.PI) / 4);
         targetCtx.beginPath();
-        targetCtx.ellipse(0, 0, b.rx - 2, b.ry - 2, 0, 0, Math.PI * 2);
-        targetCtx.clip();
-        for (let d = 0; d < 42; d++) {
-          const dx = (seededRand(idx * 100 + d + 1) * 2 - 1) * b.rx;
-          const dy = (seededRand(idx * 100 + d + 51) * 2 - 1) * b.ry;
-          targetCtx.fillStyle = d % 2 === 0 ? '#f7d463' : '#cfa027';
-          targetCtx.beginPath();
-          targetCtx.arc(dx, dy, 2.2, 0, Math.PI * 2);
-          targetCtx.fill();
-        }
+        targetCtx.moveTo(-24, 0);
+        targetCtx.lineTo(24, 0);
+        targetCtx.stroke();
         targetCtx.restore();
-
-        targetCtx.fillStyle = 'rgba(255,255,255,0.35)';
-        targetCtx.beginPath();
-        targetCtx.ellipse(-b.rx * 0.38, -b.ry * 0.32, 5, 11, -0.35, 0, Math.PI * 2);
-        targetCtx.fill();
       }
+    }
+    targetCtx.restore();
 
-      targetCtx.fillStyle = '#c59624';
+    // 2. Right-side triple chevrons (>>>) overlapping Photo 2
+    targetCtx.save();
+    targetCtx.translate(PHOTO_X + PHOTO_W - 14, p2Y + 76);
+    for (let k = 0; k < 3; k++) {
+      const ox = k * 10;
       targetCtx.beginPath();
-      targetCtx.moveTo(-4, b.ry);
-      targetCtx.lineTo(4, b.ry);
-      targetCtx.lineTo(0, b.ry + 6);
+      targetCtx.moveTo(ox, -11);
+      targetCtx.lineTo(ox + 10, 0);
+      targetCtx.lineTo(ox, 11);
       targetCtx.closePath();
+      targetCtx.fillStyle = isThermal ? '#ffffff' : '#9ca8a1';
       targetCtx.fill();
+      targetCtx.lineWidth = 1.8;
+      targetCtx.strokeStyle = '#111914';
+      targetCtx.stroke();
+    }
+    targetCtx.restore();
 
-      targetCtx.restore();
-    });
-
+    // 3. Top-left tilted heart speech bubble on Photo 3
+    targetCtx.save();
+    targetCtx.translate(PHOTO_X + 6, p3Y + 34);
+    targetCtx.rotate(-0.22);
+    // Speech bubble box
     targetCtx.fillStyle = '#ffffff';
-    targetCtx.textAlign = 'center';
-    targetCtx.font = 'bold 14px "Courier New", monospace';
-    targetCtx.fillText(dateInput.value, W / 2, TOTAL_H - 16);
+    targetCtx.strokeStyle = '#111914';
+    targetCtx.lineWidth = 1.8;
+    roundRectPath(targetCtx, -17, -14, 34, 24, 4);
+    targetCtx.fill();
+    targetCtx.stroke();
+    // Bubble tail
+    targetCtx.beginPath();
+    targetCtx.moveTo(-4, 10);
+    targetCtx.lineTo(0, 16);
+    targetCtx.lineTo(5, 10);
+    targetCtx.closePath();
+    targetCtx.fill();
+    targetCtx.stroke();
+    // Tiny heart inside
+    targetCtx.fillStyle = isThermal ? '#000000' : '#7f1d1d';
+    targetCtx.beginPath();
+    targetCtx.moveTo(0, 4);
+    targetCtx.bezierCurveTo(-7, -2, -7, -8, 0, -4);
+    targetCtx.bezierCurveTo(7, -8, 7, -2, 0, 4);
+    targetCtx.fill();
+    targetCtx.restore();
+
+    // 4. Bottom-right interlocking burgundy rings on Photo 3
+    targetCtx.save();
+    targetCtx.translate(PHOTO_X + PHOTO_W - 16, p3Y + PHOTO_H - 6);
+    targetCtx.strokeStyle = isThermal ? '#000000' : '#5c0a0a';
+    targetCtx.lineWidth = 3.5;
+    targetCtx.beginPath();
+    targetCtx.ellipse(0, -6, 22, 11, 0, 0, Math.PI * 2);
+    targetCtx.stroke();
+    targetCtx.beginPath();
+    targetCtx.ellipse(0, 4, 22, 11, 0, 0, Math.PI * 2);
+    targetCtx.stroke();
+    targetCtx.restore();
   }
 
-  function drawThermalEventFooter(targetCtx) {
+  function drawSpacedText(targetCtx, text, centerX, y, tracking) {
+    const chars = text.split('');
+    let totalW = 0;
+    chars.forEach((ch, idx) => {
+      totalW += targetCtx.measureText(ch).width + (idx < chars.length - 1 ? tracking : 0);
+    });
+    let curX = centerX - totalW / 2;
+    targetCtx.textAlign = 'left';
+    chars.forEach((ch) => {
+      targetCtx.fillText(ch, curX, y);
+      curX += targetCtx.measureText(ch).width + tracking;
+    });
+  }
+
+  // Editorial Modern Milestone Footer (PURING'S • 70 / seventy • BIRTHDAY • 12.05.2026)
+  function drawEditorialEventFooter(targetCtx, isThermal) {
     const photo3Bottom = HEADER_H + (3 * PHOTO_H) + (2 * PHOTO_GAP);
-    const leftCenter = 152;
-    const [numStr, sufStr = ''] = milestoneInput.value.split('|');
+    const centerX = W / 2;
 
-    targetCtx.fillStyle = '#000000';
+    // 1. Spaced serif "P U R I N G ’ S"
+    targetCtx.fillStyle = isThermal ? '#000000' : '#1d3225';
+    targetCtx.font = '600 22px "Cormorant Garamond", Georgia, serif';
+    drawSpacedText(targetCtx, celebrantInput.value.toUpperCase(), centerX, photo3Bottom + 48, 7);
+
+    // 2. Large watermark "70" + sweeping script "seventy"
+    const [numStr, scriptStr = ''] = milestoneInput.value.split('|');
+    const numY = photo3Bottom + 162;
+
+    targetCtx.save();
     targetCtx.textAlign = 'center';
+    targetCtx.font = '900 132px "Montserrat", "Arial Black", sans-serif';
+    targetCtx.fillStyle = isThermal ? 'rgba(0, 0, 0, 0.14)' : 'rgba(205, 208, 206, 0.55)';
+    targetCtx.fillText(numStr, centerX, numY);
+    targetCtx.restore();
 
-    targetCtx.font = '900 26px "Montserrat", "Arial Black", sans-serif';
-    targetCtx.fillText(celebrantInput.value.toUpperCase(), leftCenter, photo3Bottom + 44);
+    if (scriptStr) {
+      targetCtx.save();
+      targetCtx.textAlign = 'center';
+      targetCtx.font = '66px "Alex Brush", "Great Vibes", cursive';
+      targetCtx.fillStyle = isThermal ? '#000000' : '#d2a268';
+      targetCtx.fillText(scriptStr, centerX + 4, numY - 34);
 
-    targetCtx.font = '900 84px "Montserrat", "Arial Black", sans-serif';
-    targetCtx.fillText(numStr, leftCenter - 10, photo3Bottom + 124);
+      // Decorative sweeping calligraphy tail lines on left & right of script word
+      const textW = targetCtx.measureText(scriptStr).width;
+      targetCtx.strokeStyle = isThermal ? '#000000' : '#d2a268';
+      targetCtx.lineWidth = 1.4;
+      targetCtx.beginPath();
+      targetCtx.moveTo(centerX - textW / 2 - 4, numY - 46);
+      targetCtx.bezierCurveTo(centerX - textW / 2 - 38, numY - 52, centerX - textW / 2 - 62, numY - 36, 12, numY - 44);
+      targetCtx.stroke();
 
-    if (sufStr) {
-      targetCtx.font = 'italic bold 28px Georgia, serif';
-      targetCtx.textAlign = 'left';
-      targetCtx.fillText(sufStr, leftCenter + 40, photo3Bottom + 92);
+      targetCtx.beginPath();
+      targetCtx.moveTo(centerX + textW / 2 - 2, numY - 46);
+      targetCtx.bezierCurveTo(centerX + textW / 2 + 34, numY - 54, centerX + textW / 2 + 64, numY - 38, W - 12, numY - 46);
+      targetCtx.stroke();
+      targetCtx.restore();
     }
 
-    targetCtx.textAlign = 'center';
-    targetCtx.font = 'italic bold 44px "Great Vibes", Georgia, cursive';
-    targetCtx.fillText(occasionInput.value, leftCenter + 8, photo3Bottom + 162);
+    // 3. Spaced serif "B I R T H D A Y"
+    targetCtx.fillStyle = isThermal ? '#000000' : '#1d3225';
+    targetCtx.font = '600 22px "Cormorant Garamond", Georgia, serif';
+    drawSpacedText(targetCtx, occasionInput.value.toUpperCase(), centerX, photo3Bottom + 204, 7);
 
-    const tBalloons = [
-      { x: 325, y: photo3Bottom + 36, rx: 24, ry: 30 },
-      { x: 288, y: photo3Bottom + 86, rx: 24, ry: 30 },
-      { x: 340, y: photo3Bottom + 116, rx: 23, ry: 29 }
-    ];
-    tBalloons.forEach(b => {
-      targetCtx.strokeStyle = '#000000';
-      targetCtx.lineWidth = 2.5;
-      targetCtx.beginPath();
-      targetCtx.ellipse(b.x, b.y, b.rx, b.ry, 0, 0, Math.PI * 2);
-      targetCtx.stroke();
-
-      targetCtx.beginPath();
-      targetCtx.moveTo(b.x, b.y + b.ry);
-      targetCtx.lineTo(315, TOTAL_H - 32);
-      targetCtx.stroke();
-    });
-
-    targetCtx.font = 'bold 15px "Courier New", monospace';
-    targetCtx.fillText(`*** ${dateInput.value} ***`, W / 2, TOTAL_H - 16);
+    // 4. Spaced date "1 2 . 0 5 . 2 0 2 6"
+    targetCtx.fillStyle = isThermal ? '#000000' : '#1d3225';
+    targetCtx.font = 'bold 12px "Courier New", monospace';
+    drawSpacedText(targetCtx, dateInput.value, centerX, TOTAL_H - 28, 3.5);
   }
 
   function updateVisibleCanvas() {
@@ -1114,46 +1078,59 @@
   }
 
   function drawPlaceholders() {
+    // Thermal B&W preview
     tCtx.fillStyle = '#ffffff';
     tCtx.fillRect(0, 0, W, TOTAL_H);
+    // Light checkerboard border for thermal paper
+    const sq = 13.5;
+    tCtx.fillStyle = '#000000';
+    for (let r = 0; r < Math.ceil(TOTAL_H / sq); r++) {
+      for (let c = 0; c < 3; c++) {
+        if ((r + c) % 2 === 0) {
+          tCtx.fillRect(c * sq, r * sq, sq, sq);
+          tCtx.fillRect(W - (3 * sq) + (c * sq), r * sq, sq, sq);
+        }
+      }
+    }
     drawReceiptHeader(tCtx, '#000000');
     for (let i = 0; i < 3; i++) {
       const y = HEADER_H + i * (PHOTO_H + PHOTO_GAP);
       tCtx.save();
       roundRectPath(tCtx, PHOTO_X, y, PHOTO_W, PHOTO_H, CORNER_RADIUS);
       tCtx.strokeStyle = '#000000';
-      tCtx.lineWidth = 3;
+      tCtx.lineWidth = 2.5;
       tCtx.stroke();
-      tCtx.font = 'bold 18px "Courier New", monospace';
+      tCtx.font = 'bold 16px "Courier New", monospace';
       tCtx.textAlign = 'center';
       tCtx.fillStyle = '#000000';
       tCtx.fillText(`[ PHOTO ${i + 1} ]`, W / 2, y + PHOTO_H / 2);
       tCtx.restore();
     }
-    drawThermalEventFooter(tCtx);
+    drawPhotoStickers(tCtx, true);
+    drawEditorialEventFooter(tCtx, true);
 
-    const bg = paperTint.value;
+    // Digital Speckled Checkerboard Preview
     cCtx.save();
     cCtx.scale(SCALE, SCALE);
-    cCtx.fillStyle = bg;
-    cCtx.fillRect(0, 0, W, TOTAL_H);
-    drawReceiptHeader(cCtx, '#ffffff');
+    drawCheckeredSpeckledPaper(cCtx, paperTint.value);
+    drawReceiptHeader(cCtx, '#1d3225');
     for (let i = 0; i < 3; i++) {
       const y = HEADER_H + i * (PHOTO_H + PHOTO_GAP);
       cCtx.save();
       roundRectPath(cCtx, PHOTO_X, y, PHOTO_W, PHOTO_H, CORNER_RADIUS);
-      cCtx.fillStyle = 'rgba(255,255,255,0.08)';
+      cCtx.fillStyle = '#e7eae8';
       cCtx.fill();
-      cCtx.strokeStyle = '#111914';
-      cCtx.lineWidth = 3;
+      cCtx.strokeStyle = '#d4c3aa';
+      cCtx.lineWidth = 2;
       cCtx.stroke();
-      cCtx.font = 'bold 18px "Courier New", monospace';
+      cCtx.font = 'bold 16px "Courier New", monospace';
       cCtx.textAlign = 'center';
-      cCtx.fillStyle = '#ffffff';
+      cCtx.fillStyle = '#1d3225';
       cCtx.fillText(`[ PHOTO ${i + 1} ]`, W / 2, y + PHOTO_H / 2);
       cCtx.restore();
     }
-    drawDigitalEventFooter(cCtx);
+    drawPhotoStickers(cCtx, false);
+    drawEditorialEventFooter(cCtx, false);
     cCtx.restore();
 
     updateVisibleCanvas();
@@ -1193,12 +1170,22 @@
     const brightness = parseFloat(brightnessInput.value);
     const contrast = parseFloat(contrastInput.value);
     const mode = ditherMode.value;
-    const bg = paperTint.value;
+    const checkColor = paperTint.value;
     const isDigitalBW = digitalFilter.value === 'bw';
 
     // A. Thermal 1-bit B&W
     tCtx.fillStyle = '#ffffff';
     tCtx.fillRect(0, 0, W, TOTAL_H);
+    const sq = 13.5;
+    tCtx.fillStyle = '#000000';
+    for (let r = 0; r < Math.ceil(TOTAL_H / sq); r++) {
+      for (let c = 0; c < 3; c++) {
+        if ((r + c) % 2 === 0) {
+          tCtx.fillRect(c * sq, r * sq, sq, sq);
+          tCtx.fillRect(W - (3 * sq) + (c * sq), r * sq, sq, sq);
+        }
+      }
+    }
     drawReceiptHeader(tCtx, '#000000');
 
     const bayer4 = [
@@ -1284,18 +1271,18 @@
       tCtx.save();
       roundRectPath(tCtx, PHOTO_X, destY, PHOTO_W, PHOTO_H, CORNER_RADIUS);
       tCtx.strokeStyle = '#000000';
-      tCtx.lineWidth = 3;
+      tCtx.lineWidth = 2.5;
       tCtx.stroke();
       tCtx.restore();
     });
-    drawThermalEventFooter(tCtx);
+    drawPhotoStickers(tCtx, true);
+    drawEditorialEventFooter(tCtx, true);
 
-    // B. Digital Event Strip
+    // B. Digital Speckled Checkerboard Event Strip
     cCtx.save();
     cCtx.scale(SCALE, SCALE);
-    cCtx.fillStyle = bg;
-    cCtx.fillRect(0, 0, W, TOTAL_H);
-    drawReceiptHeader(cCtx, '#ffffff');
+    drawCheckeredSpeckledPaper(cCtx, checkColor);
+    drawReceiptHeader(cCtx, '#1d3225');
 
     capturedFrames.forEach((frameCanvas, idx) => {
       const destY = HEADER_H + idx * (PHOTO_H + PHOTO_GAP);
@@ -1311,13 +1298,14 @@
 
       cCtx.save();
       roundRectPath(cCtx, PHOTO_X, destY, PHOTO_W, PHOTO_H, CORNER_RADIUS);
-      cCtx.strokeStyle = '#111914';
-      cCtx.lineWidth = 3;
+      cCtx.strokeStyle = '#d4c3aa';
+      cCtx.lineWidth = 2;
       cCtx.stroke();
       cCtx.restore();
     });
 
-    drawDigitalEventFooter(cCtx);
+    drawPhotoStickers(cCtx, false);
+    drawEditorialEventFooter(cCtx, false);
     cCtx.restore();
 
     updateVisibleCanvas();
@@ -1425,7 +1413,6 @@
     renderBothReceipts();
     btnStart.disabled = false;
 
-    // Automatically store this session's full-res PNG in IndexedDB History
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
     const fileName = `purings-70th-receipt-${stamp}.png`;
     colorCanvas.toBlob(async (blob) => {
