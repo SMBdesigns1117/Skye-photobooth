@@ -30,9 +30,9 @@
       padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
     }
 
-    /* Guest Mode hides all Host Print & History controls */
+    /* Guest Mode hides Host Print & Dashboard controls while keeping the strip preview visible */
     body.guest-mode .host-only { display: none !important; }
-    body.guest-mode main { grid-template-columns: 1fr; max-width: 680px; }
+    body:not(.guest-mode) .guest-only { display: none !important; }
 
     header {
       width: 100%; max-width: 1400px; display: flex; flex-wrap: wrap;
@@ -146,6 +146,10 @@
     .hist-btn-del { background: #332226; color: #fca5a5; flex: 0 0 34px !important; }
 
     .strip-preview-wrap { display: flex; flex-direction: column; align-items: center; }
+    .preview-label {
+      font-size: 0.82rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 10px;
+    }
     canvas#stripCanvas { width: min(320px, 82vw); height: auto; background: #f6f6f4; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,0.5); }
     #log { margin-top: 12px; font-size: 0.84rem; color: var(--muted); text-align: center; min-height: 1.4em; }
 
@@ -187,8 +191,8 @@
       <button class="btn-primary" id="btnStart">📸 Take 3-Photo Receipt</button>
     </div>
 
-    <div class="guest-banner" id="guestStatus">
-      Tap <strong>Take 3-Photo Receipt</strong>! Your photos automatically appear on the Host Printing Station.
+    <div class="guest-banner guest-only" id="guestStatus">
+      Tap <strong>Take 3-Photo Receipt</strong>! Your strip preview will appear below and automatically send to the Host Printing Station.
     </div>
 
     <!-- HOST-ONLY DASHBOARD -->
@@ -211,14 +215,14 @@
       <summary>⚙️ Host Settings (Epson Layout, Guest Link &amp; Text)</summary>
       <div class="settings">
         <label class="full">
-          Guest Phone Link (No Print Buttons)
+          Guest Phone Link (Preview Only — No Print Buttons)
           <input type="text" id="guestShareUrl" readonly />
         </label>
         <label>
           Epson L3250 / L3110 Copies per Sheet
           <select id="epsonCopies">
-            <option value="2" selected>2 Strips Side-by-Side (4R / A4 Twin Cut)</option>
-            <option value="1">1 Single Strip Centered</option>
+            <option value="1" selected>1 Single Strip Centered</option>
+            <option value="2">2 Strips Side-by-Side (4R / A4 Twin Cut)</option>
           </select>
         </label>
         <label>
@@ -262,12 +266,13 @@
     </details>
   </section>
 
-  <!-- HOST-ONLY PREVIEW PANEL -->
-  <aside class="card strip-preview-wrap host-only" id="previewSection">
+  <!-- STRIP PREVIEW PANEL (Visible to BOTH Guests & Host; Print buttons inside are Host-Only) -->
+  <aside class="card strip-preview-wrap" id="previewSection">
+    <div class="preview-label">✨ Your Receipt Strip Preview</div>
     <canvas id="stripCanvas" width="384" height="1290"></canvas>
-    <button class="btn-epson" id="btnPrintEpson" disabled>🖨️ Print Color on Epson (L3250 / L3110)</button>
-    <button class="btn-print" id="btnPrint" disabled>🧾 Print B&amp;W on LIOTOG C19</button>
-    <button class="btn-save" id="btnSaveColor" disabled>💾 Save / Share Event Strip (PNG)</button>
+    <button class="btn-epson host-only" id="btnPrintEpson" disabled>🖨️ Print Color on Epson (L3250 / L3110)</button>
+    <button class="btn-print host-only" id="btnPrint" disabled>🧾 Print B&amp;W on LIOTOG C19</button>
+    <button class="btn-save host-only" id="btnSaveColor" disabled>💾 Save / Share Event Strip (PNG)</button>
     <div id="log">Ready.</div>
   </aside>
 </main>
@@ -353,6 +358,7 @@
   const btStatus = document.getElementById('btStatus');
   const logEl = document.getElementById('log');
   const guestStatus = document.getElementById('guestStatus');
+  const previewSection = document.getElementById('previewSection');
   const epsonPrintSheet = document.getElementById('epsonPrintSheet');
 
   const historyDrawer = document.getElementById('historyDrawer');
@@ -399,7 +405,7 @@
   // === Printing Actions (Host Only) ===
   function printToEpson(imageUrl) {
     if (!isHost || !imageUrl) return;
-    const copies = parseInt(epsonCopies.value, 10) || 2;
+    const copies = parseInt(epsonCopies.value, 10) || 1;
     epsonPrintSheet.innerHTML = '';
     for (let i = 0; i < copies; i++) {
       const img = document.createElement('img');
@@ -468,7 +474,7 @@
           device: deviceLabel,
           createdAt: Date.now()
         });
-        log('✅ Sent to Host Station! Next guest can take a photo.');
+        log('✅ Sent to Host Printing Station! Check out your preview below.');
       } catch (err) {
         log('Upload error (check Firebase Database Rules): ' + err.message);
       }
@@ -741,6 +747,32 @@
     drawSpacedText(targetCtx, dateInput.value, centerX, TOTAL_H - 28, 3.5);
   }
 
+  function drawPlaceholders() {
+    cCtx.save();
+    cCtx.scale(SCALE, SCALE);
+    drawCheckeredSpeckledPaper(cCtx, paperTint.value);
+    drawReceiptHeader(cCtx, '#1d3225');
+    for (let i = 0; i < 3; i++) {
+      const y = HEADER_H + i * (PHOTO_H + PHOTO_GAP);
+      cCtx.save();
+      roundRectPath(cCtx, PHOTO_X, y, PHOTO_W, PHOTO_H, CORNER_RADIUS);
+      cCtx.fillStyle = '#e7eae8';
+      cCtx.fill();
+      cCtx.strokeStyle = '#d4c3aa'; cCtx.lineWidth = 2; cCtx.stroke();
+      cCtx.font = 'bold 16px "Courier New", monospace';
+      cCtx.textAlign = 'center';
+      cCtx.fillStyle = '#1d3225';
+      cCtx.fillText(`[ PHOTO ${i + 1} ]`, W / 2, y + PHOTO_H / 2);
+      cCtx.restore();
+    }
+    drawPhotoStickers(cCtx);
+    drawEditorialEventFooter(cCtx);
+    cCtx.restore();
+
+    ctx.clearRect(0, 0, W, TOTAL_H);
+    ctx.drawImage(colorCanvas, 0, 0, W, TOTAL_H);
+  }
+
   function renderDigitalStrip() {
     cCtx.save();
     cCtx.scale(SCALE, SCALE);
@@ -805,6 +837,9 @@
     }
 
     renderDigitalStrip();
+    if (window.innerWidth <= 960) {
+      previewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
     const fileName = `purings-70th-receipt-${stamp}.jpg`;
     const compressedDataUrl = colorCanvas.toDataURL('image/jpeg', 0.88);
@@ -893,6 +928,13 @@
     a.download = `purings-70th-${Date.now()}.jpg`; a.click();
   });
 
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      if (hasStrip) renderDigitalStrip();
+      else drawPlaceholders();
+    });
+  }
+  drawPlaceholders();
   initCamera();
 })();
 </script>
