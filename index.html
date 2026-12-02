@@ -18,6 +18,7 @@
       --muted: #9ca3af;
       --ok: #10b981;
       --blue: #3b82f6;
+      --epson: #00529b;
     }
     * {
       box-sizing: border-box;
@@ -198,7 +199,9 @@
       flex: 1 1 140px;
     }
     .btn-secondary:hover:not(:disabled) { background: #384050; }
-    .btn-print { background: var(--ok); color: #06281e; width: 100%; margin-top: 12px; }
+    .btn-print { background: var(--ok); color: #06281e; width: 100%; margin-top: 10px; }
+    .btn-epson { background: var(--epson); color: #fff; width: 100%; margin-top: 10px; border: 1px solid #1e73be; }
+    .btn-epson:hover:not(:disabled) { background: #0066c0; }
     .btn-save { background: var(--blue); color: #fff; width: 100%; margin-top: 10px; }
     .btn-save:hover:not(:disabled) { background: #2563eb; }
 
@@ -362,7 +365,8 @@
       border-radius: 6px;
     }
     .hist-btn-save { background: #2c3547; color: #fff; }
-    .hist-btn-del { background: #332226; color: #fca5a5; flex: 0 0 32px !important; }
+    .hist-btn-print { background: #00529b; color: #fff; }
+    .hist-btn-del { background: #332226; color: #fca5a5; flex: 0 0 28px !important; }
 
     .strip-preview-wrap {
       display: flex;
@@ -401,6 +405,39 @@
       min-height: 1.4em;
       line-height: 1.35;
     }
+
+    /* Dedicated Clean Print Layout for Epson L3250 / L3110 */
+    #epsonPrintSheet {
+      display: none;
+    }
+    @media print {
+      @page {
+        margin: 4mm;
+      }
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        min-height: auto !important;
+      }
+      header, main {
+        display: none !important;
+      }
+      #epsonPrintSheet {
+        display: flex !important;
+        justify-content: center;
+        align-items: flex-start;
+        gap: 6mm;
+        width: 100%;
+        background: #ffffff;
+      }
+      #epsonPrintSheet img {
+        height: 142mm; /* Fits standard 4R (4x6 inch / 102x152mm) & A4 cleanly */
+        width: auto;
+        object-fit: contain;
+        border: 0.2mm dashed #cccccc;
+      }
+    }
   </style>
 </head>
 <body>
@@ -411,7 +448,7 @@
     <button class="history-pill" id="btnJumpHistory" type="button">🗂️ History (<span id="historyCountTop">0</span>)</button>
     <div class="status-pill">
       <span class="dot" id="btDot"></span>
-      <span id="btStatus">Printer Off</span>
+      <span id="btStatus">C19 Off</span>
     </div>
   </div>
 </header>
@@ -425,7 +462,7 @@
     </div>
 
     <div class="controls">
-      <button class="btn-secondary" id="btnConnect">1. Connect C19 Printer</button>
+      <button class="btn-secondary" id="btnConnect">1. Connect C19 Thermal</button>
       <button class="btn-primary" id="btnStart">📸 Take 3-Photo Receipt</button>
     </div>
 
@@ -444,8 +481,15 @@
     </details>
 
     <details class="drawer" id="settingsDrawer">
-      <summary>⚙️ Settings (Event Text, Theme &amp; Auto-Save)</summary>
+      <summary>⚙️ Settings (Epson Layout, Event Text &amp; Auto-Save)</summary>
       <div class="settings">
+        <label>
+          Epson L3250 / L3110 Copies per Sheet
+          <select id="epsonCopies">
+            <option value="2" selected>2 Strips Side-by-Side (4R / A4 Twin Cut)</option>
+            <option value="1">1 Single Strip Centered</option>
+          </select>
+        </label>
         <label>
           Checkerboard Border Tint
           <select id="paperTint">
@@ -463,7 +507,7 @@
           </select>
         </label>
         <label>
-          Dithering Style (Thermal Print)
+          Dithering Style (C19 Thermal Print)
           <select id="ditherMode">
             <option value="atkinson" selected>Atkinson Portrait (Clearest Faces)</option>
             <option value="floyd">Floyd-Steinberg (Fine Grain)</option>
@@ -482,6 +526,10 @@
           Receipt Title
           <input type="text" id="titleInput" value="RECEIPT" maxlength="16" />
         </label>
+        <label>
+          Celebrant Name (Footer)
+          <input type="text" id="celebrantInput" value="PURING’S" maxlength="16" />
+        </label>
         <label class="full">
           Subtitle
           <input type="text" id="subtitleInput" value="great memories captured here" maxlength="34" />
@@ -499,10 +547,6 @@
           <input type="text" id="line3Input" value="4 EVER WOULDN'T BE LONG ENOUGH" maxlength="32" />
         </label>
         <label>
-          Celebrant Name (Footer)
-          <input type="text" id="celebrantInput" value="PURING’S" maxlength="16" />
-        </label>
-        <label>
           Milestone Number &amp; Script (e.g. 70|seventy)
           <input type="text" id="milestoneInput" value="70|seventy" maxlength="18" />
         </label>
@@ -510,9 +554,13 @@
           Occasion Label
           <input type="text" id="occasionInput" value="BIRTHDAY" maxlength="18" />
         </label>
-        <label>
+        <label class="full">
           Event Date
           <input type="text" id="dateInput" value="12.05.2026" maxlength="16" />
+        </label>
+        <label class="full checkbox-row">
+          <input type="checkbox" id="autoPrintEpson" />
+          Auto-open Epson L3250 / L3110 Print Dialog right after taking photos
         </label>
         <label class="full checkbox-row">
           <input type="checkbox" id="autoSaveColor" />
@@ -528,11 +576,15 @@
       <button class="tab-btn" id="tabThermal">Thermal Print B&amp;W</button>
     </div>
     <canvas id="stripCanvas" width="384" height="1290"></canvas>
+    <button class="btn-epson" id="btnPrintEpson" disabled>🖨️ Print Color on Epson (L3250 / L3110)</button>
+    <button class="btn-print" id="btnPrint" disabled>🧾 Print B&amp;W on LIOTOG C19</button>
     <button class="btn-save" id="btnSaveColor" disabled>💾 Save / Share Event Strip (PNG)</button>
-    <button class="btn-print" id="btnPrint" disabled>🖨️ Print on LIOTOG C19</button>
     <div id="log">Ready. Allow camera access to begin.</div>
   </aside>
 </main>
+
+<!-- Hidden Print Sheet rendered only during Epson L3250 / L3110 printing -->
+<div id="epsonPrintSheet"></div>
 
 <script>
 (() => {
@@ -544,6 +596,7 @@
   const btnConnect = document.getElementById('btnConnect');
   const btnStart = document.getElementById('btnStart');
   const btnPrint = document.getElementById('btnPrint');
+  const btnPrintEpson = document.getElementById('btnPrintEpson');
   const btnSaveColor = document.getElementById('btnSaveColor');
   const tabDigital = document.getElementById('tabDigital');
   const tabThermal = document.getElementById('tabThermal');
@@ -551,6 +604,7 @@
   const btStatus = document.getElementById('btStatus');
   const logEl = document.getElementById('log');
   const previewSection = document.getElementById('previewSection');
+  const epsonPrintSheet = document.getElementById('epsonPrintSheet');
 
   const historyDrawer = document.getElementById('historyDrawer');
   const btnJumpHistory = document.getElementById('btnJumpHistory');
@@ -561,6 +615,8 @@
   const btnBulkZip = document.getElementById('btnBulkZip');
   const btnClearHistory = document.getElementById('btnClearHistory');
 
+  const epsonCopies = document.getElementById('epsonCopies');
+  const autoPrintEpson = document.getElementById('autoPrintEpson');
   const ditherMode = document.getElementById('ditherMode');
   const digitalFilter = document.getElementById('digitalFilter');
   const paperTint = document.getElementById('paperTint');
@@ -608,6 +664,27 @@
   let previewMode = 'digital';
 
   function log(msg) { logEl.textContent = msg; }
+
+  // === Epson L3250 / L3110 Native Full-Color Print Handler ===
+  function printToEpson(customDataUrl = null) {
+    const imgSrc = customDataUrl || (hasStrip ? colorCanvas.toDataURL('image/png') : null);
+    if (!imgSrc) return;
+
+    const copies = parseInt(epsonCopies.value, 10) || 2;
+    epsonPrintSheet.innerHTML = '';
+    for (let i = 0; i < copies; i++) {
+      const img = document.createElement('img');
+      img.src = imgSrc;
+      epsonPrintSheet.appendChild(img);
+    }
+
+    log('Opening Epson L3250 / L3110 print dialog...');
+    setTimeout(() => {
+      window.print();
+    }, 150);
+  }
+
+  btnPrintEpson.addEventListener('click', () => printToEpson());
 
   // === IndexedDB Persistent Strip Storage ===
   const DB_NAME = 'SkyePhotoboothDB';
@@ -732,11 +809,13 @@
         <div class="hist-meta">#${items.length - idx} • ${timeStr}</div>
         <div class="hist-actions">
           <button class="hist-btn-save" type="button">Save</button>
+          <button class="hist-btn-print" type="button" title="Print on Epson">🖨️</button>
           <button class="hist-btn-del" type="button" title="Delete">✕</button>
         </div>
       `;
       card.querySelector('img').onclick = () => triggerSingleBlobSave(blob, item.fileName);
       card.querySelector('.hist-btn-save').onclick = () => triggerSingleBlobSave(blob, item.fileName);
+      card.querySelector('.hist-btn-print').onclick = () => printToEpson(url);
       card.querySelector('.hist-btn-del').onclick = () => deleteHistoryStrip(item.id);
       historyGrid.appendChild(card);
     });
@@ -841,12 +920,10 @@
     return x - Math.floor(x);
   }
 
-  // Background: Off-white speckled receipt paper + 3-column checkerboard edges
   function drawCheckeredSpeckledPaper(targetCtx, checkColor) {
     targetCtx.fillStyle = '#f6f6f4';
     targetCtx.fillRect(0, 0, W, TOTAL_H);
 
-    // 3-column checkerboard strips on left and right margins
     const sq = 13.5;
     const cols = 3;
     const rows = Math.ceil(TOTAL_H / sq);
@@ -854,15 +931,12 @@
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         if ((r + c) % 2 === 0) {
-          // Left border
           targetCtx.fillRect(c * sq, r * sq, sq, sq);
-          // Right border
           targetCtx.fillRect(W - (cols * sq) + (c * sq), r * sq, sq, sq);
         }
       }
     }
 
-    // Subtle vintage paper speckles across the strip
     for (let i = 0; i < 480; i++) {
       const sx = seededRand(i + 11) * W;
       const sy = seededRand(i + 517) * TOTAL_H;
@@ -903,7 +977,6 @@
     targetCtx.fillText(line3Input.value, 64, 190);
   }
 
-  // Decorative vector stickers overlapping the 3 photo frames (matches reference)
   function drawPhotoStickers(targetCtx, isThermal) {
     const p1Y = HEADER_H;
     const p2Y = HEADER_H + (PHOTO_H + PHOTO_GAP);
@@ -961,14 +1034,12 @@
     targetCtx.save();
     targetCtx.translate(PHOTO_X + 6, p3Y + 34);
     targetCtx.rotate(-0.22);
-    // Speech bubble box
     targetCtx.fillStyle = '#ffffff';
     targetCtx.strokeStyle = '#111914';
     targetCtx.lineWidth = 1.8;
     roundRectPath(targetCtx, -17, -14, 34, 24, 4);
     targetCtx.fill();
     targetCtx.stroke();
-    // Bubble tail
     targetCtx.beginPath();
     targetCtx.moveTo(-4, 10);
     targetCtx.lineTo(0, 16);
@@ -976,7 +1047,6 @@
     targetCtx.closePath();
     targetCtx.fill();
     targetCtx.stroke();
-    // Tiny heart inside
     targetCtx.fillStyle = isThermal ? '#000000' : '#7f1d1d';
     targetCtx.beginPath();
     targetCtx.moveTo(0, 4);
@@ -1013,17 +1083,14 @@
     });
   }
 
-  // Editorial Modern Milestone Footer (PURING'S • 70 / seventy • BIRTHDAY • 12.05.2026)
   function drawEditorialEventFooter(targetCtx, isThermal) {
     const photo3Bottom = HEADER_H + (3 * PHOTO_H) + (2 * PHOTO_GAP);
     const centerX = W / 2;
 
-    // 1. Spaced serif "P U R I N G ’ S"
     targetCtx.fillStyle = isThermal ? '#000000' : '#1d3225';
     targetCtx.font = '600 22px "Cormorant Garamond", Georgia, serif';
     drawSpacedText(targetCtx, celebrantInput.value.toUpperCase(), centerX, photo3Bottom + 48, 7);
 
-    // 2. Large watermark "70" + sweeping script "seventy"
     const [numStr, scriptStr = ''] = milestoneInput.value.split('|');
     const numY = photo3Bottom + 162;
 
@@ -1041,7 +1108,6 @@
       targetCtx.fillStyle = isThermal ? '#000000' : '#d2a268';
       targetCtx.fillText(scriptStr, centerX + 4, numY - 34);
 
-      // Decorative sweeping calligraphy tail lines on left & right of script word
       const textW = targetCtx.measureText(scriptStr).width;
       targetCtx.strokeStyle = isThermal ? '#000000' : '#d2a268';
       targetCtx.lineWidth = 1.4;
@@ -1057,12 +1123,10 @@
       targetCtx.restore();
     }
 
-    // 3. Spaced serif "B I R T H D A Y"
     targetCtx.fillStyle = isThermal ? '#000000' : '#1d3225';
     targetCtx.font = '600 22px "Cormorant Garamond", Georgia, serif';
     drawSpacedText(targetCtx, occasionInput.value.toUpperCase(), centerX, photo3Bottom + 204, 7);
 
-    // 4. Spaced date "1 2 . 0 5 . 2 0 2 6"
     targetCtx.fillStyle = isThermal ? '#000000' : '#1d3225';
     targetCtx.font = 'bold 12px "Courier New", monospace';
     drawSpacedText(targetCtx, dateInput.value, centerX, TOTAL_H - 28, 3.5);
@@ -1078,10 +1142,8 @@
   }
 
   function drawPlaceholders() {
-    // Thermal B&W preview
     tCtx.fillStyle = '#ffffff';
     tCtx.fillRect(0, 0, W, TOTAL_H);
-    // Light checkerboard border for thermal paper
     const sq = 13.5;
     tCtx.fillStyle = '#000000';
     for (let r = 0; r < Math.ceil(TOTAL_H / sq); r++) {
@@ -1109,7 +1171,6 @@
     drawPhotoStickers(tCtx, true);
     drawEditorialEventFooter(tCtx, true);
 
-    // Digital Speckled Checkerboard Preview
     cCtx.save();
     cCtx.scale(SCALE, SCALE);
     drawCheckeredSpeckledPaper(cCtx, paperTint.value);
@@ -1311,6 +1372,7 @@
     updateVisibleCanvas();
     hasStrip = true;
     btnSaveColor.disabled = false;
+    btnPrintEpson.disabled = false;
     if (bleDevice && bleDevice.gatt.connected) btnPrint.disabled = false;
   }
 
@@ -1393,6 +1455,7 @@
     document.getElementById('settingsDrawer').removeAttribute('open');
     btnStart.disabled = true;
     btnPrint.disabled = true;
+    btnPrintEpson.disabled = true;
     btnSaveColor.disabled = true;
     capturedFrames = [];
 
@@ -1421,7 +1484,7 @@
         if (autoSaveColor.checked) {
           triggerSingleBlobSave(blob, fileName);
         } else {
-          log('Saved to History! Ready for next guest.');
+          log('Saved to History! Ready to print on Epson or C19.');
         }
       }
     }, 'image/png');
@@ -1430,7 +1493,9 @@
       previewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    if (bleDevice && bleDevice.gatt.connected) {
+    if (autoPrintEpson.checked) {
+      printToEpson();
+    } else if (bleDevice && bleDevice.gatt.connected) {
       await printToThermalPrinter();
     }
   });
@@ -1468,7 +1533,7 @@
 
   btnConnect.addEventListener('click', async () => {
     if (!navigator.bluetooth) {
-      alert('Web Bluetooth is only supported in Google Chrome on Android/Desktop. On iPhone, save the strip PNG and print via the Fun Print app.');
+      alert('Web Bluetooth is only for the LIOTOG C19 thermal printer in Chrome. For your Epson L3250 or L3110, snap a photo and tap "Print Color on Epson (L3250 / L3110)".');
       return;
     }
     try {
@@ -1483,9 +1548,9 @@
 
       bleDevice.addEventListener('gattserverdisconnected', () => {
         btDot.classList.remove('connected');
-        btStatus.textContent = 'Printer Off';
+        btStatus.textContent = 'C19 Off';
         btnPrint.disabled = true;
-        log('Printer disconnected.');
+        log('C19 thermal printer disconnected.');
       });
 
       const server = await bleDevice.gatt.connect();
