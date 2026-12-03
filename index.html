@@ -3,12 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Puring's 70th Birthday Receipt Photobooth</title>
+  <title>Puring's 70th Birthday Photobooth</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cormorant+Garamond:wght@600;700&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cormorant+Garamond:wght@600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-  <!-- Firebase Realtime Database SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
@@ -16,7 +15,6 @@
       --bg: #111318;
       --panel: #1b1f27;
       --accent: #d4a373;
-      --accent-hover: #e2b587;
       --text: #f3f4f6;
       --muted: #9ca3af;
       --ok: #10b981;
@@ -30,7 +28,6 @@
       padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
     }
 
-    /* Guest Mode hides Host Print & Dashboard controls while keeping the strip preview visible */
     body.guest-mode .host-only { display: none !important; }
     body:not(.guest-mode) .guest-only { display: none !important; }
 
@@ -64,10 +61,10 @@
       padding: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.35);
     }
     .camera-wrap {
-      position: relative; width: 100%; aspect-ratio: 16 / 10; max-height: 74vh;
+      position: relative; width: 100%; aspect-ratio: 16 / 10; max-height: 70vh;
       background: #000; border-radius: 12px; overflow: hidden;
     }
-    @media (max-width: 960px) { .camera-wrap { aspect-ratio: 4 / 3; max-height: 58dvh; } }
+    @media (max-width: 960px) { .camera-wrap { aspect-ratio: 4 / 3; max-height: 54dvh; } }
     video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
     .countdown-overlay {
       position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -77,6 +74,28 @@
     .countdown-overlay.active { opacity: 1; }
     .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.25s ease-out; }
     .flash.active { opacity: 0.95; transition: none; }
+
+    /* 4-Layout Picker Bar */
+    .layout-picker-wrap { margin-top: 12px; }
+    .layout-picker-label {
+      font-size: 0.78rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.6px; color: var(--muted); margin-bottom: 7px; display: block;
+    }
+    .layout-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    }
+    @media (max-width: 560px) { .layout-grid { grid-template-columns: repeat(2, 1fr); } }
+    .layout-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; min-height: 54px; padding: 8px 6px; border-radius: 11px;
+      background: #14171f; border: 2px solid #2b303c; color: var(--text);
+      font-size: 0.78rem; font-weight: 700; text-align: center; line-height: 1.2;
+    }
+    .layout-btn span.ico { font-size: 1.15rem; }
+    .layout-btn.active {
+      border-color: var(--accent); background: #26221d; color: #fff;
+      box-shadow: 0 0 0 1px var(--accent);
+    }
 
     .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: stretch; }
     button {
@@ -94,7 +113,7 @@
 
     .guest-banner {
       margin-top: 12px; padding: 12px; border-radius: 10px; background: #14171f;
-      border: 1px solid #2b303c; text-align: center; font-size: 0.92rem; color: var(--text);
+      border: 1px solid #2b303c; text-align: center; font-size: 0.9rem; color: var(--text);
     }
 
     details.drawer {
@@ -166,7 +185,7 @@
 <body class="guest-mode">
 
 <header>
-  <h1>🧾 Puring's 70th Photobooth</h1>
+  <h1>📸 Puring's 70th Photobooth</h1>
   <div class="header-actions">
     <span class="status-pill" id="cloudPill">☁️ Connecting...</span>
     <button class="pill-btn host-only" id="btnJumpHistory" type="button">🗂️ Host Dashboard (<span id="historyCountTop">0</span>)</button>
@@ -186,13 +205,36 @@
       <div class="flash" id="flash"></div>
     </div>
 
+    <!-- 4-LAYOUT THEME PICKER -->
+    <div class="layout-picker-wrap">
+      <span class="layout-picker-label">🎨 Choose Your Photo Strip Layout (4 Styles)</span>
+      <div class="layout-grid" id="layoutGrid">
+        <button type="button" class="layout-btn active" data-layout="receipt">
+          <span class="ico">🧾</span>
+          <span>1. Classic Receipt</span>
+        </button>
+        <button type="button" class="layout-btn" data-layout="moments">
+          <span class="ico">✨</span>
+          <span>2. Capturing Moments</span>
+        </button>
+        <button type="button" class="layout-btn" data-layout="airline">
+          <span class="ico">✈️</span>
+          <span>3. Purisima Air</span>
+        </button>
+        <button type="button" class="layout-btn" data-layout="ticket">
+          <span class="ico">🎟️</span>
+          <span>4. Vintage Ticket</span>
+        </button>
+      </div>
+    </div>
+
     <div class="controls">
       <button class="btn-secondary host-only" id="btnConnect">1. Connect C19 Thermal</button>
-      <button class="btn-primary" id="btnStart">📸 Take 3-Photo Receipt</button>
+      <button class="btn-primary" id="btnStart">📸 Take 3-Photo Strip</button>
     </div>
 
     <div class="guest-banner guest-only" id="guestStatus">
-      Tap <strong>Take 3-Photo Receipt</strong>! Your strip preview will appear below and automatically send to the Host Printing Station.
+      Pick any of the <strong>4 layouts</strong> above, then tap <strong>Take 3-Photo Strip</strong>! Your preview appears below and sends straight to the Host Printing Station.
     </div>
 
     <!-- HOST-ONLY DASHBOARD -->
@@ -215,7 +257,7 @@
       <summary>⚙️ Host Settings (Epson Layout, Guest Link &amp; Text)</summary>
       <div class="settings">
         <label class="full">
-          Guest Phone Link (Preview Only — No Print Buttons)
+          Guest Phone Link (4 Layouts + Preview — No Print Buttons)
           <input type="text" id="guestShareUrl" readonly />
         </label>
         <label>
@@ -226,7 +268,7 @@
           </select>
         </label>
         <label>
-          Checkerboard Border Tint
+          Receipt Layout Border Tint
           <select id="paperTint">
             <option value="#bcc7c1" selected>Sage Checkerboard &amp; Speckled Paper</option>
             <option value="#d6c7b8">Warm Sand Checkerboard</option>
@@ -251,24 +293,24 @@
           <input type="text" id="dateInput" value="12.05.2026" maxlength="16" />
         </label>
         <label class="full">
-          Line 1
+          Receipt Line 1
           <input type="text" id="line1Input" value="1 LITTLE MOMENT, BIG MEMORY" maxlength="32" />
         </label>
         <label class="full">
-          Line 2
+          Receipt Line 2
           <input type="text" id="line2Input" value="2 HEARTS BEATING AS 1" maxlength="32" />
         </label>
         <label class="full">
-          Line 3
+          Receipt Line 3
           <input type="text" id="line3Input" value="4 EVER WOULDN'T BE LONG ENOUGH" maxlength="32" />
         </label>
       </div>
     </details>
   </section>
 
-  <!-- STRIP PREVIEW PANEL (Visible to BOTH Guests & Host; Print buttons inside are Host-Only) -->
+  <!-- STRIP PREVIEW PANEL (Visible to BOTH Guests & Host) -->
   <aside class="card strip-preview-wrap" id="previewSection">
-    <div class="preview-label">✨ Your Receipt Strip Preview</div>
+    <div class="preview-label" id="previewTitle">✨ Preview: Classic Receipt</div>
     <canvas id="stripCanvas" width="384" height="1290"></canvas>
     <button class="btn-epson host-only" id="btnPrintEpson" disabled>🖨️ Print Color on Epson (L3250 / L3110)</button>
     <button class="btn-print host-only" id="btnPrint" disabled>🧾 Print B&amp;W on LIOTOG C19</button>
@@ -281,7 +323,7 @@
 
 <script>
 (() => {
-  // === YOUR SKYE-PHOTOBOOTH FIREBASE CONFIG ===
+  // === SKYE-PHOTOBOOTH FIREBASE CONFIG ===
   const HOST_PIN = '7070';
   const firebaseConfig = {
     apiKey: "AIzaSyBeMb7fnBfuXtl1gFkx5kzXc_wOD4S83jw",
@@ -359,6 +401,7 @@
   const logEl = document.getElementById('log');
   const guestStatus = document.getElementById('guestStatus');
   const previewSection = document.getElementById('previewSection');
+  const previewTitle = document.getElementById('previewTitle');
   const epsonPrintSheet = document.getElementById('epsonPrintSheet');
 
   const historyDrawer = document.getElementById('historyDrawer');
@@ -396,11 +439,38 @@
   let capturedFrames = [];
   let hasStrip = false;
   let liveItems = [];
+  let currentLayout = 'receipt';
+
+  const LAYOUT_NAMES = {
+    receipt: 'Classic Receipt',
+    moments: 'Capturing Moments',
+    airline: 'Purisima Air',
+    ticket: 'Vintage Ticket'
+  };
 
   function log(msg) {
     logEl.textContent = msg;
     guestStatus.textContent = msg;
   }
+
+  // === Layout Selector Events ===
+  document.querySelectorAll('.layout-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.layout-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentLayout = btn.dataset.layout;
+      previewTitle.textContent = `✨ Preview: ${LAYOUT_NAMES[currentLayout]}`;
+      if (hasStrip) renderDigitalStrip();
+      else drawPlaceholders();
+    });
+  });
+
+  [paperTint, line1Input, line2Input, line3Input, celebrantInput, milestoneInput, occasionInput, dateInput].forEach(el => {
+    el.addEventListener('input', () => {
+      if (hasStrip) renderDigitalStrip();
+      else drawPlaceholders();
+    });
+  });
 
   // === Printing Actions (Host Only) ===
   function printToEpson(imageUrl) {
@@ -471,10 +541,11 @@
         await dbRef.push({
           fileName,
           url: dataUrl,
+          layout: LAYOUT_NAMES[currentLayout],
           device: deviceLabel,
           createdAt: Date.now()
         });
-        log('✅ Sent to Host Printing Station! Check out your preview below.');
+        log(`✅ Sent (${LAYOUT_NAMES[currentLayout]}) to Host Printing Station!`);
       } catch (err) {
         log('Upload error (check Firebase Database Rules): ' + err.message);
       }
@@ -517,7 +588,7 @@
       card.className = 'hist-item';
       card.innerHTML = `
         <img src="${item.url}" alt="Strip ${num}" loading="lazy" />
-        <div class="hist-meta">#${num} • ${item.device || 'Guest'} • ${timeStr}</div>
+        <div class="hist-meta">#${num} • ${item.layout || 'Receipt'} • ${timeStr}</div>
         <div class="hist-print-stack">
           <button class="hist-btn-epson" type="button">🖨️ Print Epson</button>
           <button class="hist-btn-c19" type="button">🧾 Print C19</button>
@@ -598,7 +669,7 @@
     }
   });
 
-  // === Camera & Receipt Artwork Renderer ===
+  // === Camera & Shared Drawing Helpers ===
   async function initCamera() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -616,16 +687,172 @@
     c.quadraticCurveTo(x, y, x + r, y); c.closePath();
   }
 
+  function archTopRectPath(c, x, y, w, h, topR, botR) {
+    c.beginPath();
+    c.moveTo(x + topR, y);
+    c.lineTo(x + w - topR, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + topR);
+    c.lineTo(x + w, y + h - botR);
+    c.quadraticCurveTo(x + w, y + h, x + w - botR, y + h);
+    c.lineTo(x + botR, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - botR);
+    c.lineTo(x, y + topR);
+    c.quadraticCurveTo(x, y, x + topR, y);
+    c.closePath();
+  }
+
   function seededRand(seed) {
     const x = Math.sin(seed * 91.3458) * 47453.5453;
     return x - Math.floor(x);
   }
 
-  function drawCheckeredSpeckledPaper(targetCtx, checkColor) {
+  function drawSpacedText(targetCtx, text, centerX, y, tracking) {
+    const chars = text.split('');
+    let totalW = 0;
+    chars.forEach((ch, idx) => { totalW += targetCtx.measureText(ch).width + (idx < chars.length - 1 ? tracking : 0); });
+    let curX = centerX - totalW / 2;
+    targetCtx.textAlign = 'left';
+    chars.forEach((ch) => { targetCtx.fillText(ch, curX, y); curX += targetCtx.measureText(ch).width + tracking; });
+  }
+
+  function drawStar(c, cx, cy, spikes, outerR, innerR, fill, stroke = null, strokeW = 2) {
+    c.save();
+    c.beginPath();
+    let rot = (Math.PI / 2) * 3;
+    const step = Math.PI / spikes;
+    c.moveTo(cx, cy - outerR);
+    for (let i = 0; i < spikes; i++) {
+      c.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+      rot += step;
+      c.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+      rot += step;
+    }
+    c.closePath();
+    if (fill) { c.fillStyle = fill; c.fill(); }
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = strokeW; c.stroke(); }
+    c.restore();
+  }
+
+  function drawFourPointSparkle(c, cx, cy, r, fill, stroke = '#fff') {
+    c.save();
+    c.beginPath();
+    c.moveTo(cx, cy - r);
+    c.quadraticCurveTo(cx, cy, cx + r, cy);
+    c.quadraticCurveTo(cx, cy, cx, cy + r);
+    c.quadraticCurveTo(cx, cy, cx - r, cy);
+    c.quadraticCurveTo(cx, cy, cx, cy - r);
+    c.closePath();
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = 4; c.stroke(); }
+    c.fillStyle = fill; c.fill();
+    c.restore();
+  }
+
+  function drawCameraSticker(c, x, y, angle, color = '#123c73') {
+    c.save();
+    c.translate(x, y); c.rotate(angle);
+    c.fillStyle = '#fff';
+    roundRectPath(c, -25, -18, 50, 36, 6); c.fill();
+    c.fillStyle = color;
+    roundRectPath(c, -22, -14, 44, 29, 4); c.fill();
+    c.fillRect(-13, -18, 14, 5);
+    c.fillStyle = '#fff';
+    c.beginPath(); c.arc(2, 1, 10, 0, Math.PI * 2); c.fill();
+    c.fillStyle = color;
+    c.beginPath(); c.arc(2, 1, 7, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fff';
+    c.beginPath(); c.arc(-1, -2, 2.2, 0, Math.PI * 2); c.fill();
+    c.fillRect(14, -10, 5, 3);
+    c.restore();
+  }
+
+  function drawLightningSticker(c, x, y, angle, fill = '#123c73') {
+    c.save();
+    c.translate(x, y); c.rotate(angle);
+    c.beginPath();
+    c.moveTo(4, -22); c.lineTo(-14, 3); c.lineTo(-2, 3);
+    c.lineTo(-6, 22); c.lineTo(14, -3); c.lineTo(2, -3);
+    c.closePath();
+    c.strokeStyle = '#fff'; c.lineWidth = 5; c.stroke();
+    c.fillStyle = fill; c.fill();
+    c.restore();
+  }
+
+  function drawEditorialEventFooter(targetCtx, opts = {}) {
+    const {
+      topTextColor = '#1d3225',
+      numColor = 'rgba(205, 208, 206, 0.55)',
+      scriptColor = '#d2a268',
+      bottomTextColor = '#1d3225',
+      photo3Bottom = HEADER_H + (3 * PHOTO_H) + (2 * PHOTO_GAP)
+    } = opts;
+    const centerX = W / 2;
+
+    targetCtx.fillStyle = topTextColor;
+    targetCtx.font = '600 22px "Cormorant Garamond", Georgia, serif';
+    drawSpacedText(targetCtx, celebrantInput.value.toUpperCase(), centerX, photo3Bottom + 48, 7);
+
+    const [numStr, scriptStr = ''] = milestoneInput.value.split('|');
+    const numY = photo3Bottom + 162;
+    targetCtx.save(); targetCtx.textAlign = 'center';
+    targetCtx.font = '900 132px "Montserrat", "Arial Black", sans-serif';
+    targetCtx.fillStyle = numColor;
+    targetCtx.fillText(numStr, centerX, numY); targetCtx.restore();
+
+    if (scriptStr) {
+      targetCtx.save(); targetCtx.textAlign = 'center';
+      targetCtx.font = '66px "Alex Brush", cursive';
+      targetCtx.fillStyle = scriptColor;
+      targetCtx.fillText(scriptStr, centerX + 4, numY - 34);
+      const textW = targetCtx.measureText(scriptStr).width;
+      targetCtx.strokeStyle = scriptColor; targetCtx.lineWidth = 1.4;
+      targetCtx.beginPath(); targetCtx.moveTo(centerX - textW / 2 - 4, numY - 46);
+      targetCtx.bezierCurveTo(centerX - textW / 2 - 38, numY - 52, centerX - textW / 2 - 62, numY - 36, 12, numY - 44); targetCtx.stroke();
+      targetCtx.beginPath(); targetCtx.moveTo(centerX + textW / 2 - 2, numY - 46);
+      targetCtx.bezierCurveTo(centerX + textW / 2 + 34, numY - 54, centerX + textW / 2 + 64, numY - 38, W - 12, numY - 46); targetCtx.stroke();
+      targetCtx.restore();
+    }
+
+    targetCtx.fillStyle = bottomTextColor;
+    targetCtx.font = '600 22px "Cormorant Garamond", Georgia, serif';
+    drawSpacedText(targetCtx, occasionInput.value.toUpperCase(), centerX, photo3Bottom + 204, 7);
+    targetCtx.font = 'bold 12px "Courier New", monospace';
+    drawSpacedText(targetCtx, dateInput.value, centerX, TOTAL_H - 28, 3.5);
+  }
+
+  function drawFramesAtSlots(targetCtx, slots, drawFallback) {
+    slots.forEach((slot, idx) => {
+      targetCtx.save();
+      if (slot.arch) archTopRectPath(targetCtx, slot.x, slot.y, slot.w, slot.h, slot.arch, slot.r);
+      else roundRectPath(targetCtx, slot.x, slot.y, slot.w, slot.h, slot.r);
+      targetCtx.clip();
+
+      if (capturedFrames[idx]) {
+        targetCtx.drawImage(capturedFrames[idx], slot.x, slot.y, slot.w, slot.h);
+      } else {
+        drawFallback(targetCtx, slot, idx);
+      }
+      targetCtx.restore();
+
+      if (slot.borderColor) {
+        targetCtx.save();
+        if (slot.arch) archTopRectPath(targetCtx, slot.x, slot.y, slot.w, slot.h, slot.arch, slot.r);
+        else roundRectPath(targetCtx, slot.x, slot.y, slot.w, slot.h, slot.r);
+        targetCtx.strokeStyle = slot.borderColor;
+        targetCtx.lineWidth = slot.borderW || 2;
+        targetCtx.stroke();
+        targetCtx.restore();
+      }
+    });
+  }
+
+  // =========================================================================
+  // LAYOUT 1: CLASSIC RECEIPT
+  // =========================================================================
+  function renderReceiptLayout(targetCtx) {
     targetCtx.fillStyle = '#f6f6f4';
     targetCtx.fillRect(0, 0, W, TOTAL_H);
     const sq = 13.5, cols = 3, rows = Math.ceil(TOTAL_H / sq);
-    targetCtx.fillStyle = checkColor;
+    targetCtx.fillStyle = paperTint.value;
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         if ((r + c) % 2 === 0) {
@@ -639,36 +866,39 @@
       targetCtx.fillStyle = i % 3 === 0 ? 'rgba(65, 72, 68, 0.22)' : 'rgba(130, 134, 130, 0.16)';
       targetCtx.beginPath(); targetCtx.arc(sx, sy, sr, 0, Math.PI * 2); targetCtx.fill();
     }
-  }
 
-  function drawDottedLine(targetCtx, y, color) {
-    targetCtx.fillStyle = color;
-    for (let x = 50; x <= W - 52; x += 6) targetCtx.fillRect(x, y, 3, 2.2);
-  }
-
-  function drawReceiptHeader(targetCtx, fgColor) {
+    const fgColor = '#1d3225';
     targetCtx.fillStyle = fgColor; targetCtx.textAlign = 'center';
     targetCtx.font = '900 40px "Montserrat", "Arial Black", Impact, sans-serif';
     targetCtx.fillText('RECEIPT', W / 2, 58);
     targetCtx.font = 'bold 11.5px "Courier New", monospace';
     targetCtx.fillText('great memories captured here', W / 2, 78);
-    drawDottedLine(targetCtx, 96, fgColor);
+    for (let x = 50; x <= W - 52; x += 6) targetCtx.fillRect(x, 96, 3, 2.2);
     targetCtx.font = 'bold 11px "Courier New", monospace';
     targetCtx.fillText('No.  Item Unit   price   Qty.  Price', W / 2, 112);
-    drawDottedLine(targetCtx, 120, fgColor);
+    for (let x = 50; x <= W - 52; x += 6) targetCtx.fillRect(x, 120, 3, 2.2);
     targetCtx.textAlign = 'left';
     targetCtx.font = '12.5px "Courier New", monospace';
     targetCtx.fillText(line1Input.value, 64, 146);
     targetCtx.fillText(line2Input.value, 64, 168);
     targetCtx.fillText(line3Input.value, 64, 190);
-  }
 
-  function drawPhotoStickers(targetCtx) {
+    const slots = [0, 1, 2].map(i => ({
+      x: PHOTO_X, y: HEADER_H + i * (PHOTO_H + PHOTO_GAP),
+      w: PHOTO_W, h: PHOTO_H, r: CORNER_RADIUS, borderColor: '#d4c3aa', borderW: 2
+    }));
+
+    drawFramesAtSlots(targetCtx, slots, (c, s, idx) => {
+      c.fillStyle = '#e7eae8'; c.fillRect(s.x, s.y, s.w, s.h);
+      c.font = 'bold 16px "Courier New", monospace'; c.textAlign = 'center'; c.fillStyle = '#1d3225';
+      c.fillText(`[ PHOTO ${idx + 1} ]`, s.x + s.w / 2, s.y + s.h / 2);
+    });
+
+    // Stickers
     const p1Y = HEADER_H, p2Y = HEADER_H + (PHOTO_H + PHOTO_GAP), p3Y = HEADER_H + 2 * (PHOTO_H + PHOTO_GAP);
     targetCtx.save();
     targetCtx.translate(PHOTO_X + 8, p1Y + 8);
-    targetCtx.strokeStyle = '#4a0404';
-    targetCtx.lineWidth = 4.5;
+    targetCtx.strokeStyle = '#4a0404'; targetCtx.lineWidth = 4.5;
     for (let a = 0; a < 4; a++) {
       targetCtx.save(); targetCtx.rotate((a * Math.PI) / 4);
       targetCtx.beginPath(); targetCtx.moveTo(-26, 0); targetCtx.lineTo(26, 0); targetCtx.stroke(); targetCtx.restore();
@@ -702,100 +932,457 @@
     targetCtx.beginPath(); targetCtx.ellipse(0, -6, 22, 11, 0, 0, Math.PI * 2); targetCtx.stroke();
     targetCtx.beginPath(); targetCtx.ellipse(0, 4, 22, 11, 0, 0, Math.PI * 2); targetCtx.stroke();
     targetCtx.restore();
+
+    drawEditorialEventFooter(targetCtx);
   }
 
-  function drawSpacedText(targetCtx, text, centerX, y, tracking) {
-    const chars = text.split('');
-    let totalW = 0;
-    chars.forEach((ch, idx) => { totalW += targetCtx.measureText(ch).width + (idx < chars.length - 1 ? tracking : 0); });
-    let curX = centerX - totalW / 2;
-    targetCtx.textAlign = 'left';
-    chars.forEach((ch) => { targetCtx.fillText(ch, curX, y); curX += targetCtx.measureText(ch).width + tracking; });
-  }
+  // =========================================================================
+  // LAYOUT 2: CAPTURING MOMENTS (Sky Blue Lattice, Torn Paper & Crimson Frames)
+  // =========================================================================
+  function renderMomentsLayout(targetCtx) {
+    // Sky-blue paper base
+    targetCtx.fillStyle = '#9ec5f8';
+    targetCtx.fillRect(0, 0, W, TOTAL_H);
 
-  function drawEditorialEventFooter(targetCtx) {
-    const photo3Bottom = HEADER_H + (3 * PHOTO_H) + (2 * PHOTO_GAP), centerX = W / 2;
-    targetCtx.fillStyle = '#1d3225';
-    targetCtx.font = '600 22px "Cormorant Garamond", Georgia, serif';
-    drawSpacedText(targetCtx, celebrantInput.value.toUpperCase(), centerX, photo3Bottom + 48, 7);
-
-    const [numStr, scriptStr = ''] = milestoneInput.value.split('|');
-    const numY = photo3Bottom + 162;
-    targetCtx.save(); targetCtx.textAlign = 'center';
-    targetCtx.font = '900 132px "Montserrat", "Arial Black", sans-serif';
-    targetCtx.fillStyle = 'rgba(205, 208, 206, 0.55)';
-    targetCtx.fillText(numStr, centerX, numY); targetCtx.restore();
-
-    if (scriptStr) {
-      targetCtx.save(); targetCtx.textAlign = 'center';
-      targetCtx.font = '66px "Alex Brush", cursive';
-      targetCtx.fillStyle = '#d2a268';
-      targetCtx.fillText(scriptStr, centerX + 4, numY - 34);
-      const textW = targetCtx.measureText(scriptStr).width;
-      targetCtx.strokeStyle = '#d2a268'; targetCtx.lineWidth = 1.4;
-      targetCtx.beginPath(); targetCtx.moveTo(centerX - textW / 2 - 4, numY - 46);
-      targetCtx.bezierCurveTo(centerX - textW / 2 - 38, numY - 52, centerX - textW / 2 - 62, numY - 36, 12, numY - 44); targetCtx.stroke();
-      targetCtx.beginPath(); targetCtx.moveTo(centerX + textW / 2 - 2, numY - 46);
-      targetCtx.bezierCurveTo(centerX + textW / 2 + 34, numY - 54, centerX + textW / 2 + 64, numY - 38, W - 12, numY - 46); targetCtx.stroke();
-      targetCtx.restore();
+    // Subtle paper grain
+    for (let i = 0; i < 420; i++) {
+      const sx = seededRand(i + 31) * W, sy = seededRand(i + 613) * TOTAL_H, sr = 0.7 + seededRand(i + 97) * 1.3;
+      targetCtx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(25, 65, 130, 0.1)';
+      targetCtx.beginPath(); targetCtx.arc(sx, sy, sr, 0, Math.PI * 2); targetCtx.fill();
     }
 
-    targetCtx.fillStyle = '#1d3225';
-    targetCtx.font = '600 22px "Cormorant Garamond", Georgia, serif';
-    drawSpacedText(targetCtx, occasionInput.value.toUpperCase(), centerX, photo3Bottom + 204, 7);
+    // White braided lattice side borders
+    targetCtx.save();
+    targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    targetCtx.lineWidth = 2.2;
+    [8, W - 44].forEach((bx) => {
+      targetCtx.strokeRect(bx, 185, 36, TOTAL_H - 290);
+      for (let y = 185; y < TOTAL_H - 115; y += 22) {
+        targetCtx.beginPath();
+        targetCtx.moveTo(bx, y); targetCtx.lineTo(bx + 36, y + 22);
+        targetCtx.moveTo(bx + 36, y); targetCtx.lineTo(bx, y + 22);
+        targetCtx.stroke();
+      }
+    });
+    targetCtx.restore();
+
+    // Top torn ruled notebook header
+    targetCtx.save();
+    targetCtx.beginPath();
+    targetCtx.moveTo(0, 0); targetCtx.lineTo(W, 0); targetCtx.lineTo(W, 188);
+    for (let x = W; x >= 0; x -= 12) {
+      targetCtx.lineTo(x, 192 + Math.sin(x * 0.08) * 5 + (seededRand(x) - 0.5) * 6);
+    }
+    targetCtx.closePath();
+    targetCtx.fillStyle = '#f7f5ef';
+    targetCtx.shadowColor = 'rgba(0,0,0,0.2)'; targetCtx.shadowBlur = 8; targetCtx.shadowOffsetY = 3;
+    targetCtx.fill();
+    targetCtx.clip();
+
+    targetCtx.strokeStyle = '#d8e1ec'; targetCtx.lineWidth = 1.2;
+    for (let ly = 24; ly < 205; ly += 18) {
+      targetCtx.beginPath(); targetCtx.moveTo(0, ly); targetCtx.lineTo(W, ly); targetCtx.stroke();
+    }
+    targetCtx.restore();
+
+    // Header Typography: CAPTURING + cursive Moments
+    targetCtx.save();
+    targetCtx.textAlign = 'center';
+    targetCtx.fillStyle = '#0c356a';
+    targetCtx.font = '900 42px "Montserrat", "Arial Black", sans-serif';
+    targetCtx.fillText('CAPTURING', W / 2, 68);
+
+    targetCtx.save();
+    targetCtx.translate(W / 2 + 4, 128);
+    targetCtx.rotate(-0.07);
+    targetCtx.font = '68px "Alex Brush", cursive';
+    targetCtx.strokeStyle = '#f7f5ef'; targetCtx.lineWidth = 8;
+    targetCtx.strokeText('Moments', 0, 0);
+    targetCtx.fillStyle = '#b91c1c';
+    targetCtx.fillText('Moments', 0, 0);
+    targetCtx.restore();
+    targetCtx.restore();
+
+    // Header stars
+    drawStar(targetCtx, 32, 72, 5, 16, 7, '#dc2626');
+    drawStar(targetCtx, W - 30, 82, 5, 15, 6.5, '#dc2626');
+    drawStar(targetCtx, 28, 124, 5, 13, 5.5, '#dc2626', '#fff', 2);
+    drawStar(targetCtx, 74, 122, 5, 9, 4, '#0c356a', '#fff', 2);
+    drawStar(targetCtx, W - 28, 126, 5, 13, 5.5, '#dc2626', '#fff', 2);
+    drawStar(targetCtx, W - 64, 148, 5, 9, 4, '#0c356a', '#fff', 2);
+
+    // 3 Crimson-Framed Photo Slots (Top one has arched top)
+    const slots = [
+      { x: 76, y: 175, w: 232, h: 255, arch: 112, r: 18, borderColor: '#b91c1c', borderW: 7 },
+      { x: 76, y: 454, w: 232, h: 245, r: 18, borderColor: '#b91c1c', borderW: 7 },
+      { x: 76, y: 722, w: 232, h: 245, r: 18, borderColor: '#b91c1c', borderW: 7 }
+    ];
+
+    drawFramesAtSlots(targetCtx, slots, (c, s, idx) => {
+      c.fillStyle = '#dbeafe'; c.fillRect(s.x, s.y, s.w, s.h);
+      c.font = 'bold 16px "Courier New", monospace'; c.textAlign = 'center'; c.fillStyle = '#0c356a';
+      c.fillText(`[ PHOTO ${idx + 1} ]`, s.x + s.w / 2, s.y + s.h / 2);
+    });
+
+    // Stickers: Sparkles, Crown, White Loop Ribbon, Heart Swirl, Lightning, Star, Camera
+    drawFourPointSparkle(targetCtx, 62, 260, 22, '#1e3a8a', '#f7f5ef');
+    drawFourPointSparkle(targetCtx, 82, 282, 13, '#1e3a8a', '#f7f5ef');
+
+    // Crown sticker on right of photo 1
+    targetCtx.save();
+    targetCtx.translate(W - 72, 345); targetCtx.rotate(0.14);
+    targetCtx.fillStyle = '#f7f5ef'; roundRectPath(targetCtx, -18, -15, 36, 30, 5); targetCtx.fill();
+    targetCtx.strokeStyle = '#1e3a8a'; targetCtx.lineWidth = 2.5;
+    targetCtx.beginPath();
+    targetCtx.moveTo(-11, 8); targetCtx.lineTo(-12, -6); targetCtx.lineTo(-4, 1);
+    targetCtx.lineTo(0, -8); targetCtx.lineTo(4, 1); targetCtx.lineTo(12, -6);
+    targetCtx.lineTo(11, 8); targetCtx.closePath(); targetCtx.stroke();
+    targetCtx.restore();
+
+    // White decorative bow loop between photo 1 and 2
+    targetCtx.save();
+    targetCtx.strokeStyle = '#ffffff'; targetCtx.lineWidth = 2.6;
+    targetCtx.beginPath();
+    targetCtx.moveTo(42, 434);
+    targetCtx.bezierCurveTo(95, 452, 150, 448, W / 2, 434);
+    targetCtx.bezierCurveTo(W - 150, 448, W - 95, 452, W - 42, 434);
+    targetCtx.stroke();
+    targetCtx.beginPath();
+    targetCtx.ellipse(W / 2 - 14, 427, 13, 7, -0.35, 0, Math.PI * 2);
+    targetCtx.ellipse(W / 2 + 14, 427, 13, 7, 0.35, 0, Math.PI * 2);
+    targetCtx.stroke();
+    targetCtx.restore();
+
+    // Lightning & Star stickers
+    drawLightningSticker(targetCtx, 66, 595, -0.15, '#1e3a8a');
+    drawStar(targetCtx, W - 70, 745, 5, 24, 11, '#1e3a8a', '#f7f5ef', 4);
+    drawCameraSticker(targetCtx, 68, 955, -0.22, '#0c356a');
+
+    // Bottom dark-green grid torn strip
+    const gridTop = TOTAL_H - 135;
+    targetCtx.save();
+    targetCtx.beginPath();
+    targetCtx.moveTo(0, TOTAL_H); targetCtx.lineTo(0, gridTop);
+    for (let x = 0; x <= W; x += 10) {
+      targetCtx.lineTo(x, gridTop + Math.sin(x * 0.07) * 5 + (seededRand(x + 9) - 0.5) * 6);
+    }
+    targetCtx.lineTo(W, TOTAL_H);
+    targetCtx.closePath();
+    targetCtx.strokeStyle = '#ffffff'; targetCtx.lineWidth = 7; targetCtx.stroke();
+    targetCtx.fillStyle = '#1b2e22'; targetCtx.fill();
+    targetCtx.clip();
+
+    targetCtx.strokeStyle = 'rgba(255,255,255,0.28)'; targetCtx.lineWidth = 1.1;
+    for (let gx = 0; gx <= W; gx += 24) {
+      targetCtx.beginPath(); targetCtx.moveTo(gx, gridTop - 10); targetCtx.lineTo(gx, TOTAL_H); targetCtx.stroke();
+    }
+    for (let gy = gridTop; gy <= TOTAL_H; gy += 24) {
+      targetCtx.beginPath(); targetCtx.moveTo(0, gy); targetCtx.lineTo(W, gy); targetCtx.stroke();
+    }
+    targetCtx.restore();
+
+    drawEditorialEventFooter(targetCtx, {
+      topTextColor: '#1b2e22',
+      numColor: '#1b2e22',
+      scriptColor: '#ffffff',
+      bottomTextColor: '#ffffff',
+      photo3Bottom: 958
+    });
+
+    drawStar(targetCtx, 62, TOTAL_H - 64, 5, 9, 4, '#dc2626', '#fff', 2);
+    drawStar(targetCtx, 46, TOTAL_H - 42, 5, 13, 5.5, '#0c356a', '#fff', 2);
+    drawStar(targetCtx, W - 42, TOTAL_H - 38, 5, 13, 5.5, '#0c356a', '#fff', 2);
+    drawStar(targetCtx, W - 26, TOTAL_H - 62, 5, 9, 4, '#dc2626', '#fff', 2);
+  }
+
+  // =========================================================================
+  // LAYOUT 3: PURISIMA AIR (Boarding Pass MNL -> DRP + Ruled Paper)
+  // =========================================================================
+  function renderAirlineLayout(targetCtx) {
+    // Off-white ruled notebook paper
+    targetCtx.fillStyle = '#f4f6f9';
+    targetCtx.fillRect(0, 0, W, TOTAL_H);
+
+    targetCtx.strokeStyle = '#b9d1ee';
+    targetCtx.lineWidth = 1.4;
+    for (let y = 195; y < TOTAL_H; y += 22) {
+      targetCtx.beginPath(); targetCtx.moveTo(0, y); targetCtx.lineTo(W, y); targetCtx.stroke();
+    }
+
+    // Light blue top airline bar
+    targetCtx.fillStyle = '#b6d5fc';
+    targetCtx.fillRect(0, 0, W, 44);
+    targetCtx.fillStyle = '#073573';
+    targetCtx.textAlign = 'left';
+    targetCtx.font = '900 19px "Montserrat", sans-serif';
+    targetCtx.fillText('PURISIMA ★ AIR', 14, 29);
+    targetCtx.textAlign = 'right';
     targetCtx.font = 'bold 12px "Courier New", monospace';
-    drawSpacedText(targetCtx, dateInput.value, centerX, TOTAL_H - 28, 3.5);
+    targetCtx.fillText('MANILA ✈ LEGAZPI', W - 14, 27);
+
+    // Deep Navy Boarding Pass Card
+    targetCtx.fillStyle = '#073573';
+    roundRectPath(targetCtx, 0, 44, W, 146, 18);
+    targetCtx.fill();
+    targetCtx.fillRect(0, 44, W, 20);
+
+    targetCtx.fillStyle = '#ffffff';
+    targetCtx.textAlign = 'left';
+    targetCtx.font = '900 44px "Montserrat", sans-serif';
+    targetCtx.fillText('MNL', 22, 106);
+    targetCtx.textAlign = 'right';
+    targetCtx.fillText('DRP', W - 22, 106);
+
+    // Center airplane icon
+    targetCtx.save();
+    targetCtx.translate(W / 2, 88);
+    targetCtx.font = '32px sans-serif';
+    targetCtx.textAlign = 'center';
+    targetCtx.fillText('✈', 0, 10);
+    targetCtx.restore();
+
+    // Boarding Pass Metadata Columns
+    const cols = [
+      { label: 'NAME', val1: 'PHOTO', val2: 'BOOTH', x: 14 },
+      { label: 'FLIGHT', val1: 'MNLØ7Ø', val2: '', x: 92 },
+      { label: 'GATE', val1: 'Ø1', val2: '', x: 176 },
+      { label: 'SEAT', val1: 'Ø1L', val2: '', x: 234 },
+      { label: 'DEPARTURE', val1: 'Ø5 DEC', val2: '', x: 292 }
+    ];
+    targetCtx.textAlign = 'left';
+    cols.forEach((col) => {
+      targetCtx.fillStyle = '#9ec5f8';
+      targetCtx.font = 'bold 10.5px "Courier New", monospace';
+      targetCtx.fillText(col.label, col.x, 134);
+      targetCtx.fillStyle = '#ffffff';
+      targetCtx.font = 'bold 15px "Courier New", monospace';
+      targetCtx.fillText(col.val1, col.x, 155);
+      if (col.val2) targetCtx.fillText(col.val2, col.x, 173);
+    });
+
+    // Side vertical PURISIMA ★ AIR stamps
+    targetCtx.save();
+    targetCtx.translate(30, 645); targetCtx.rotate(-Math.PI / 2);
+    targetCtx.fillStyle = '#073573'; targetCtx.font = '900 15px "Montserrat", sans-serif';
+    targetCtx.fillText('PURISIMA ★ AIR', 0, 0);
+    targetCtx.restore();
+
+    targetCtx.save();
+    targetCtx.translate(W - 24, 795); targetCtx.rotate(-Math.PI / 2);
+    targetCtx.fillStyle = '#073573'; targetCtx.font = '900 15px "Montserrat", sans-serif';
+    targetCtx.fillText('PURISIMA ★ AIR', 0, 0);
+    targetCtx.restore();
+
+    // 3 Sky-Blue Framed Photo Slots
+    const slots = [0, 1, 2].map(i => ({
+      x: 70, y: 232 + i * 258, w: 244, h: 232, r: 4, borderColor: '#9ec5f8', borderW: 5
+    }));
+
+    drawFramesAtSlots(targetCtx, slots, (c, s, idx) => {
+      c.fillStyle = '#e2e8f0'; c.fillRect(s.x, s.y, s.w, s.h);
+      c.font = 'bold 16px "Courier New", monospace'; c.textAlign = 'center'; c.fillStyle = '#073573';
+      c.fillText(`[ PHOTO ${idx + 1} ]`, s.x + s.w / 2, s.y + s.h / 2);
+    });
+
+    // Cutout Stickers: Asterisk, Burst, Lightning, Star, Airplane, Quote Pill, Camera
+    drawStar(targetCtx, 66, 246, 8, 36, 14, '#0c356a', '#ffffff', 5);
+    drawStar(targetCtx, W - 56, 456, 9, 25, 12, '#0c356a', '#ffffff', 4);
+    drawLightningSticker(targetCtx, 60, 515, -0.15, '#0c356a');
+    drawStar(targetCtx, W - 58, 660, 5, 26, 11, '#0c356a', '#ffffff', 4);
+
+    // Airplane cutout badge
+    targetCtx.save();
+    targetCtx.translate(72, 765); targetCtx.rotate(-0.22);
+    targetCtx.fillStyle = '#ffffff';
+    roundRectPath(targetCtx, -36, -15, 72, 30, 15); targetCtx.fill();
+    targetCtx.fillStyle = '#073573'; targetCtx.font = '26px sans-serif'; targetCtx.textAlign = 'center';
+    targetCtx.fillText('✈', 0, 9);
+    targetCtx.restore();
+
+    // "Small steps still move you forward" quote sticker
+    targetCtx.save();
+    targetCtx.fillStyle = '#ffffff';
+    roundRectPath(targetCtx, 12, 944, 128, 26, 4); targetCtx.fill();
+    roundRectPath(targetCtx, 12, 965, 224, 28, 4); targetCtx.fill();
+    targetCtx.fillStyle = '#073573';
+    roundRectPath(targetCtx, 16, 948, 120, 20, 2); targetCtx.fill();
+    roundRectPath(targetCtx, 16, 968, 216, 22, 2); targetCtx.fill();
+    targetCtx.fillStyle = '#ffffff';
+    targetCtx.font = 'bold 12px Georgia, serif';
+    targetCtx.textAlign = 'left';
+    targetCtx.fillText('Small steps', 24, 962);
+    targetCtx.fillText('still move you forward', 24, 983);
+    targetCtx.restore();
+
+    drawCameraSticker(targetCtx, W - 58, 976, -0.18, '#073573');
+
+    // Bottom corner blue torn clouds
+    targetCtx.save();
+    targetCtx.fillStyle = '#6f93c4';
+    targetCtx.beginPath(); targetCtx.arc(18, TOTAL_H - 12, 36, 0, Math.PI * 2);
+    targetCtx.arc(48, TOTAL_H - 4, 26, 0, Math.PI * 2); targetCtx.fill();
+    targetCtx.beginPath(); targetCtx.arc(W - 14, TOTAL_H - 18, 36, 0, Math.PI * 2);
+    targetCtx.arc(W - 40, TOTAL_H - 4, 24, 0, Math.PI * 2); targetCtx.fill();
+    targetCtx.restore();
+
+    drawEditorialEventFooter(targetCtx, {
+      topTextColor: '#1d3225',
+      numColor: 'rgba(158, 197, 248, 0.45)',
+      scriptColor: '#d2a268',
+      bottomTextColor: '#1d3225',
+      photo3Bottom: 990
+    });
+  }
+
+  // =========================================================================
+  // LAYOUT 4: VINTAGE TICKET (Aged Parchment, "Puring's Party" & Barcode)
+  // =========================================================================
+  function renderTicketLayout(targetCtx) {
+    // Aged warm parchment base
+    targetCtx.fillStyle = '#ebe4d5';
+    targetCtx.fillRect(0, 0, W, TOTAL_H);
+
+    for (let i = 0; i < 650; i++) {
+      const sx = seededRand(i + 71) * W, sy = seededRand(i + 811) * TOTAL_H, sr = 0.8 + seededRand(i + 41) * 1.6;
+      targetCtx.fillStyle = i % 2 === 0 ? 'rgba(92, 78, 60, 0.14)' : 'rgba(255, 252, 245, 0.25)';
+      targetCtx.beginPath(); targetCtx.arc(sx, sy, sr, 0, Math.PI * 2); targetCtx.fill();
+    }
+
+    const darkBrown = '#2b1810';
+    const crimson = '#991b1b';
+    const navy = '#1e3a5f';
+
+    // Top Ticket Header Box with Notched Corners
+    targetCtx.save();
+    targetCtx.strokeStyle = darkBrown;
+    targetCtx.lineWidth = 3.2;
+    const tx = 16, ty = 14, tw = W - 32, th = 164, notch = 16;
+    targetCtx.beginPath();
+    targetCtx.moveTo(tx + notch, ty);
+    targetCtx.lineTo(tx + tw - notch, ty);
+    targetCtx.arc(tx + tw, ty, notch, Math.PI, Math.PI * 0.5, true);
+    targetCtx.lineTo(tx + tw, ty + th - notch);
+    targetCtx.arc(tx + tw, ty + th, notch, Math.PI * 1.5, Math.PI, true);
+    targetCtx.lineTo(tx + notch, ty + th);
+    targetCtx.arc(tx, ty + th, notch, 0, Math.PI * 1.5, true);
+    targetCtx.lineTo(tx, ty + notch);
+    targetCtx.arc(tx, ty, notch, Math.PI * 0.5, 0, true);
+    targetCtx.closePath();
+    targetCtx.stroke();
+
+    // Horizontal divider below title
+    targetCtx.beginPath();
+    targetCtx.moveTo(tx, 90); targetCtx.lineTo(tx + tw, 90);
+    // Vertical dividers flanking "70"
+    targetCtx.moveTo(146, 102); targetCtx.lineTo(146, 166);
+    targetCtx.moveTo(238, 102); targetCtx.lineTo(238, 166);
+    // Mid horizontal dividers on left & right columns
+    targetCtx.moveTo(36, 134); targetCtx.lineTo(136, 134);
+    targetCtx.moveTo(248, 134); targetCtx.lineTo(348, 134);
+    targetCtx.stroke();
+    targetCtx.restore();
+
+    // Ticket Header Text
+    targetCtx.save();
+    targetCtx.textAlign = 'center';
+    targetCtx.fillStyle = crimson;
+    targetCtx.font = '62px "Alex Brush", cursive';
+    targetCtx.fillText("Puring's Party", W / 2, 74);
+
+    targetCtx.fillStyle = navy;
+    targetCtx.font = 'bold 12px "Montserrat", sans-serif';
+    targetCtx.fillText('Saturday, Dec 05', 86, 122);
+    targetCtx.font = '800 15px "Montserrat", sans-serif';
+    targetCtx.fillText('10:00 AM', 86, 156);
+
+    targetCtx.fillStyle = crimson;
+    targetCtx.font = '900 54px "Montserrat", Impact, sans-serif';
+    targetCtx.fillText('70', W / 2, 155);
+
+    targetCtx.fillStyle = navy;
+    targetCtx.font = '800 15px "Montserrat", sans-serif';
+    targetCtx.fillText('Seat 6', 298, 122);
+    targetCtx.fillText('Row 2', 298, 156);
+    targetCtx.restore();
+
+    // Outer Rounded Border around all 3 photos
+    targetCtx.save();
+    targetCtx.strokeStyle = darkBrown;
+    targetCtx.lineWidth = 3.5;
+    roundRectPath(targetCtx, 28, 196, W - 56, 738, 28);
+    targetCtx.stroke();
+    targetCtx.restore();
+
+    // 3 Rounded Photo Slots inside the ticket frame
+    const slots = [0, 1, 2].map(i => ({
+      x: 46, y: 212 + i * 238, w: W - 92, h: 224, r: 22
+    }));
+
+    drawFramesAtSlots(targetCtx, slots, (c, s, idx) => {
+      c.fillStyle = '#ddd4c4'; c.fillRect(s.x, s.y, s.w, s.h);
+      c.font = 'bold 16px "Courier New", monospace'; c.textAlign = 'center'; c.fillStyle = darkBrown;
+      c.fillText(`[ PHOTO ${idx + 1} ]`, s.x + s.w / 2, s.y + s.h / 2);
+    });
+
+    // "Skye Studio" Crimson Pill + Stars + Barcode
+    drawStar(targetCtx, 50, 962, 5, 16, 7, navy);
+    drawStar(targetCtx, W - 50, 962, 5, 16, 7, navy);
+
+    targetCtx.fillStyle = crimson;
+    roundRectPath(targetCtx, 102, 945, 180, 34, 8);
+    targetCtx.fill();
+    targetCtx.fillStyle = '#ffffff';
+    targetCtx.textAlign = 'center';
+    targetCtx.font = '800 19px "Montserrat", sans-serif';
+    targetCtx.fillText('Skye Studio', W / 2, 969);
+
+    targetCtx.strokeStyle = crimson; targetCtx.lineWidth = 2.5;
+    targetCtx.beginPath();
+    targetCtx.moveTo(114, 991); targetCtx.lineTo(146, 991);
+    targetCtx.moveTo(238, 991); targetCtx.lineTo(270, 991);
+    targetCtx.stroke();
+
+    targetCtx.fillStyle = darkBrown;
+    targetCtx.font = 'bold 14px "Montserrat", sans-serif';
+    targetCtx.fillText('Photo Box', W / 2, 996);
+
+    // Realistic Barcode
+    const bars = [3,1,2,4,1,2,1,3,2,1,4,2,1,1,3,2,3,1,2,1,4,1,2,3,1,2,1,3,2,1,2,4,1,2,1,3];
+    let bx = 114;
+    targetCtx.fillStyle = darkBrown;
+    bars.forEach((bw, idx) => {
+      if (idx % 2 === 0) targetCtx.fillRect(bx, 1006, bw * 2.1, 24);
+      bx += bw * 2.1;
+    });
+
+    drawEditorialEventFooter(targetCtx, {
+      topTextColor: darkBrown,
+      numColor: '#ffffff',
+      scriptColor: '#d2a268',
+      bottomTextColor: darkBrown,
+      photo3Bottom: 1024
+    });
+  }
+
+  function renderCurrentTheme() {
+    cCtx.save();
+    cCtx.scale(SCALE, SCALE);
+    if (currentLayout === 'moments') renderMomentsLayout(cCtx);
+    else if (currentLayout === 'airline') renderAirlineLayout(cCtx);
+    else if (currentLayout === 'ticket') renderTicketLayout(cCtx);
+    else renderReceiptLayout(cCtx);
+    cCtx.restore();
+
+    ctx.clearRect(0, 0, W, TOTAL_H);
+    ctx.drawImage(colorCanvas, 0, 0, W, TOTAL_H);
   }
 
   function drawPlaceholders() {
-    cCtx.save();
-    cCtx.scale(SCALE, SCALE);
-    drawCheckeredSpeckledPaper(cCtx, paperTint.value);
-    drawReceiptHeader(cCtx, '#1d3225');
-    for (let i = 0; i < 3; i++) {
-      const y = HEADER_H + i * (PHOTO_H + PHOTO_GAP);
-      cCtx.save();
-      roundRectPath(cCtx, PHOTO_X, y, PHOTO_W, PHOTO_H, CORNER_RADIUS);
-      cCtx.fillStyle = '#e7eae8';
-      cCtx.fill();
-      cCtx.strokeStyle = '#d4c3aa'; cCtx.lineWidth = 2; cCtx.stroke();
-      cCtx.font = 'bold 16px "Courier New", monospace';
-      cCtx.textAlign = 'center';
-      cCtx.fillStyle = '#1d3225';
-      cCtx.fillText(`[ PHOTO ${i + 1} ]`, W / 2, y + PHOTO_H / 2);
-      cCtx.restore();
-    }
-    drawPhotoStickers(cCtx);
-    drawEditorialEventFooter(cCtx);
-    cCtx.restore();
-
-    ctx.clearRect(0, 0, W, TOTAL_H);
-    ctx.drawImage(colorCanvas, 0, 0, W, TOTAL_H);
+    renderCurrentTheme();
   }
 
   function renderDigitalStrip() {
-    cCtx.save();
-    cCtx.scale(SCALE, SCALE);
-    drawCheckeredSpeckledPaper(cCtx, paperTint.value);
-    drawReceiptHeader(cCtx, '#1d3225');
-    capturedFrames.forEach((frameCanvas, idx) => {
-      const destY = HEADER_H + idx * (PHOTO_H + PHOTO_GAP);
-      cCtx.save();
-      roundRectPath(cCtx, PHOTO_X, destY, PHOTO_W, PHOTO_H, CORNER_RADIUS);
-      cCtx.clip();
-      cCtx.drawImage(frameCanvas, PHOTO_X, destY, PHOTO_W, PHOTO_H);
-      cCtx.restore();
-      cCtx.save();
-      roundRectPath(cCtx, PHOTO_X, destY, PHOTO_W, PHOTO_H, CORNER_RADIUS);
-      cCtx.strokeStyle = '#d4c3aa'; cCtx.lineWidth = 2; cCtx.stroke();
-      cCtx.restore();
-    });
-    drawPhotoStickers(cCtx);
-    drawEditorialEventFooter(cCtx);
-    cCtx.restore();
-
-    ctx.clearRect(0, 0, W, TOTAL_H);
-    ctx.drawImage(colorCanvas, 0, 0, W, TOTAL_H);
+    renderCurrentTheme();
     hasStrip = true;
     btnSaveColor.disabled = false;
     btnPrintEpson.disabled = false;
@@ -841,7 +1428,7 @@
       previewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-    const fileName = `purings-70th-receipt-${stamp}.jpg`;
+    const fileName = `purings-70th-${currentLayout}-${stamp}.jpg`;
     const compressedDataUrl = colorCanvas.toDataURL('image/jpeg', 0.88);
     await uploadAndRecordStrip(compressedDataUrl, fileName);
     btnStart.disabled = false;
@@ -925,7 +1512,7 @@
   btnPrint.addEventListener('click', () => printImageUrlOnC19(colorCanvas.toDataURL('image/jpeg', 0.92)));
   btnSaveColor.addEventListener('click', () => {
     const a = document.createElement('a'); a.href = colorCanvas.toDataURL('image/jpeg', 0.92);
-    a.download = `purings-70th-${Date.now()}.jpg`; a.click();
+    a.download = `purings-70th-${currentLayout}-${Date.now()}.jpg`; a.click();
   });
 
   if (document.fonts && document.fonts.ready) {
