@@ -169,13 +169,39 @@
     canvas#stripCanvas { width: min(320px, 82vw); height: auto; background: #f6f6f4; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,0.5); }
     #log { margin-top: 12px; font-size: 0.84rem; color: var(--muted); text-align: center; min-height: 1.4em; }
 
-    #epsonPrintSheet { display: none; }
+   #epsonPrintSheet { display: none; }
     @media print {
-      @page { margin: 4mm; }
-      body { background: #fff !important; padding: 0 !important; margin: 0 !important; min-height: auto !important; }
+      @page {
+        size: 4in 6in;
+        margin: 0mm;
+      }
+      html, body {
+        width: 4in !important;
+        height: 6in !important;
+        background: #fff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: hidden !important;
+      }
       header, main { display: none !important; }
-      #epsonPrintSheet { display: flex !important; justify-content: center; align-items: flex-start; gap: 6mm; width: 100%; background: #fff; }
-      #epsonPrintSheet img { height: 142mm; width: auto; object-fit: contain; border: 0.2mm dashed #cccccc; }
+      #epsonPrintSheet {
+        display: flex !important;
+        justify-content: center;
+        align-items: center;
+        gap: 4mm;
+        width: 4in;
+        height: 5.85in;
+        padding-top: 2mm;
+        box-sizing: border-box;
+        background: #fff;
+      }
+      #epsonPrintSheet img {
+        height: 5.70in;
+        width: auto;
+        max-width: 2.35in;
+        object-fit: contain;
+        border: none;
+      }
     }
   </style>
 </head>
